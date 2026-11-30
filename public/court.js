@@ -3,6 +3,7 @@ import { buildProp, TYPE_COLORS } from './props.js'
 import { createHero } from './character.js'
 import { createCat, CAT_STYLES } from './cats.js'
 import { MORE_URL } from './config.js'
+import { createRandomPicker } from './random.js'
 import { loadStatuses, describeSource } from './status.js'
 import { createSky } from './sky.js'
 import { createCastle } from './castle.js'
@@ -558,6 +559,7 @@ function applyStatuses(map, info) {
     if (stall.closed) stall.closed.userData.openTime = st.openTime
     dimSign(stall)
   }
+  picker?.refresh()
   stalls.forEach(st => {
     const dot = document.querySelector(`[data-dot="${st.shop.rank}"]`)
     if (dot) dot.className = `dot ${st.status ? (st.status.isOpen ? 'on' : 'off') : ''}`
@@ -1036,6 +1038,7 @@ function toggleList(open) {
   list.classList.toggle('open', open ?? !list.classList.contains('open'))
 }
 $('list-toggle').addEventListener('click', () => toggleList())
+let picker = null
 $('list-close').addEventListener('click', () => toggleList(false))
 
 // ---------- loop ----------
@@ -1220,7 +1223,7 @@ window.addEventListener('resize', resize)
 resize()
 camera.position.copy(hero.position).add(CAMERA_OFFSET)
 
-window.__court = { castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
+window.__court = { get picker() { return picker }, castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
 
 fetch('data/shops.json')
   .then(res => {
@@ -1232,6 +1235,7 @@ fetch('data/shops.json')
     initBulbs()
     shopCount = shops.length
     buildList(shops)
+    picker = createRandomPicker({ stalls, imgUrl, onGo: teleportTo, onOpen: () => toggleList(false) })
     renderSub()
     return loadStatuses(shops, applyStatuses)
   })

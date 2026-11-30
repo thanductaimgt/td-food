@@ -20,6 +20,7 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Điều khiển**: WASD / mũi tên / joystick; giữ phím lâu, Shift hoặc kéo joystick ra xa để chạy nhanh (tốc độ tăng gấp 3). Nút "Danh sách" (có ảnh quán, chấm mở/đóng) để nhảy tới quán. Đổi váy hồng / xanh băng.
 - **Joystick tuỳ chỉnh** (điện thoại): nút "Joystick" ở góc trên → kéo joystick tới chỗ thích, bấm "Xong"; vị trí được nhớ cho các lần sau ("Mặc định" để đặt lại).
 - **Menu quán**: lại gần quầy thì hiện bảng rất trong suốt để nhìn xuyên thấy nhân vật phía sau (camera không đổi góc). Nút **Chia sẻ** dùng menu chia sẻ của điện thoại (Web Share API), không hỗ trợ thì copy link.
+- **Random quán** (nút 🎲 Random): quay ngẫu nhiên trong tất cả quán, hoặc tick chọn một số quán (có nút Chọn tất cả / Bỏ chọn hết / Chỉ quán đang mở). Chọn xong bấm "Đi tới quán" để nhân vật chạy tới quầy. Lựa chọn được nhớ trên máy; dùng `crypto.getRandomValues` nên kết quả không thiên vị.
 - **Cổng "XEM THÊM"** ở cuối phố: đi qua thì mở app ShopeeFood (`public/config.js`, chỉ mở app bình thường, không truyền vị trí). Trên điện thoại chuyển trang trực tiếp, trên máy tính mở tab mới; luôn có nút "Mở ShopeeFood" dự phòng.
 
 ## Dữ liệu
@@ -47,7 +48,7 @@ Trang tĩnh nên không có `/api/status` thật: dùng bản ước tính theo 
 
 ## Cấu trúc
 
-`court.js` (cảnh, quầy, đèn, điều khiển) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
+`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
 
 ## Ghi nguồn
 

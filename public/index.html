@@ -46,6 +46,41 @@
     #list .dot.off { background: #ff5a5a; }
     #list b { color: var(--accent); }
     #list #list-close { position: sticky; top: 0; z-index: 1; justify-content: center; background: rgba(14,18,44,.98); color: var(--accent); font-weight: 600; }
+    #rand { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(4,6,20,.72); z-index: 20; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); touch-action: pan-y; }
+    #rand.open { display: flex; }
+    .rand-card { width: min(460px, 100%); max-height: 100%; display: flex; flex-direction: column; background: rgba(14,18,44,.97); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+    .rand-head { display: flex; justify-content: space-between; align-items: center; font-size: 17px; margin-bottom: 8px; }
+    .rand-head button { font: inherit; background: transparent; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 8px; }
+    .rand-stage { min-height: 112px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.06); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
+    .rand-stage.spinning { box-shadow: inset 0 0 0 2px var(--accent); }
+    .rand-hint { color: var(--muted); font-size: 14px; }
+    .rand-result { display: flex; gap: 12px; align-items: center; width: 100%; }
+    .rand-result img { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.1); flex: none; }
+    .rand-result .rn { font-size: 16px; line-height: 1.25; }
+    .rand-result .rn b, .rand-row b { color: var(--accent); }
+    .rand-result .rs { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .rand-result .ra { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .rand-result.final { animation: randpop .5s ease-out; }
+    @keyframes randpop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+    .rand-result .chip { display: inline-block; margin-left: 4px; font-size: 11px; padding: 1px 7px; border-radius: 6px; font-weight: 600; }
+    .rand-result .chip.open { background: rgba(60,190,110,.25); color: #7dffb0; }
+    .rand-result .chip.closed { background: rgba(230,60,60,.28); color: #ff9a9a; }
+    .rand-actions { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .rand-actions button, .rand-actions a, .rand-tools button { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none; cursor: pointer; touch-action: manipulation; }
+    .rand-actions .primary { background: var(--accent); color: #1b0f0a; font-weight: 700; flex: 1; }
+    .rand-actions button:disabled { opacity: .5; }
+    .rand-opts { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+    .rand-tools { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .rand-tools button { font-size: 12px; padding: 5px 10px; border-radius: 10px; border-color: var(--line); color: var(--text); }
+    .rand-list { overflow: auto; min-height: 120px; border-top: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+    .rand-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: pointer; opacity: .55; }
+    .rand-row.sel { opacity: 1; }
+    .rand-row img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; background: rgba(255,255,255,.1); flex: none; }
+    .rand-row .t { min-width: 0; flex: 1; }
+    .rand-row small { display: block; color: var(--muted); font-size: 11px; }
+    .rand-row input { width: 20px; height: 20px; accent-color: #ff7a59; flex: none; }
+    .rand-row .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+    .rand-row .dot.on { background: #4cd98a; } .rand-row .dot.off { background: #ff5a5a; }
     #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.1); pointer-events: none; }
     #progress { height: 100%; width: 0; background: var(--accent); }
     #joy { position: fixed; left: calc(24px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.4); display: none; touch-action: none; }
@@ -69,12 +104,14 @@
       <button id="sound-toggle">🔇 Nhạc</button>
       <button id="dress-toggle">Váy: hồng</button>
       <button id="joy-edit" class="touch-only">Joystick</button>
+      <button id="rand-toggle">🎲 Random</button>
       <button id="list-toggle" class="primary">Danh sách</button>
     </div>
   </div>
   <div id="boost">⚡ chạy nhanh</div>
   <div id="hint">Chạm bất kỳ để bật nhạc 🎄 · WASD / mũi tên / joystick · giữ lâu hoặc kéo joystick xa để chạy nhanh</div>
   <div id="panel"></div>
+  <div id="rand"></div>
   <div id="list"><button id="list-close">Đóng ✕</button><div id="list-items"></div></div>
   <div id="bar"><div id="progress"></div></div>
   <div id="joy-bar"><span>Kéo joystick tới chỗ bạn thích</span><button id="joy-reset">Mặc định</button><button id="joy-done" class="primary">Xong</button></div>
