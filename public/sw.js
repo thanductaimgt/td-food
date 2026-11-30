@@ -1,4 +1,4 @@
-const CACHE = 'td-food-shell-v1'
+const CACHE = 'td-food-shell-v2'
 const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']
 
 self.addEventListener('install', event => {

@@ -1,6 +1,6 @@
 # td-food
 
-Demo: hiện các quán ShopeeFood gần **Vincom Center Đồng Khởi** (72 Lê Thánh Tôn, Q1, TP.HCM) để thử flow chọn quán → mở link trong app.
+Demo: danh sách quán ShopeeFood theo thứ tự ưu tiên, kèm phố ẩm thực 3D để đi dạo qua từng quán và mở link vào app.
 
 ## Chạy
 
@@ -25,17 +25,30 @@ Biến môi trường: `PORT` (mặc định 8182), `CHROME_PATH` (dùng Chrome/
 - Tọa độ Vincom là gần đúng.
 - Đây là API nội bộ không có tài liệu, có thể đổi bất cứ lúc nào, và việc đọc dữ liệu có thể trái điều khoản của ShopeeFood. Chỉ dùng thử cá nhân, không gọi dồn dập.
 
-## Deploy lên GitHub Pages
+## Danh sách quán
 
-GitHub Pages chỉ phục vụ file tĩnh nên không chạy được `server.mjs`. Thay vào đó xuất một bản chụp dữ liệu quán thành JSON, trang tự tính khoảng cách ở trình duyệt:
+`public/data/shops.json` là nguồn dữ liệu duy nhất của giao diện: mỗi quán có `rank` (thứ tự ưu tiên), tên, link ShopeeFood, địa chỉ quán, ảnh, tọa độ, `type` (loại món, quyết định mô hình 3D) và `brand`. Muốn đổi danh sách thì sửa file này (giữ thứ tự `rank`).
+
+## Phố ẩm thực 3D
+
+`public/court.html` + `court.js` + `props.js`: phố dài bằng Three.js (bản vendor trong `public/vendor/three`, three@0.187.0, MIT). Quán xếp hai bên, thứ tự ưu tiên tăng dần theo khoảng cách từ cổng. Mỗi quầy có mô hình món theo `type` (gà rán, cháo, chân gà sốt Thái, gà nướng, phá lấu, sushi/takoyaki, trà sữa, trứng vịt lộn, bánh & cà phê, mì cay, ăn vặt cá viên, cơm gà, sữa tươi, sữa chua, bánh tráng, trái cây, tacos). Nhân vật đi bằng WASD/mũi tên hoặc joystick cảm ứng; lại gần quầy thì hiện thông tin và nút mở ShopeeFood; nút "Danh sách" để nhảy tới quán bất kỳ.
+
+## Chạy
 
 ```sh
-npm run build:pages            # gọi ShopeeFood qua Chromium headless, ghi dist/ (thêm -- --offline để dùng data/ có sẵn)
+npm install
+npm start   # http://localhost:8182 (chỉ cần file tĩnh; server.mjs còn có /api/nearby cũ dùng crawler)
+```
+
+## Deploy lên GitHub Pages
+
+Trang hoàn toàn tĩnh nên đưa thẳng lên Pages:
+
+```sh
+npm run build:pages   # sao chép public/ vào dist/
 # đẩy nội dung dist/ lên nhánh gh-pages (Settings → Pages → Deploy from a branch → gh-pages)
 ```
 
-Dữ liệu trên Pages là bản chụp tại thời điểm build, không tự cập nhật: chạy lại `npm run build:pages` và đẩy lại nhánh `gh-pages` khi cần làm mới.
+## Chế độ cũ: quán gần Vincom Đồng Khởi
 
-## Food court 3D (bản thử)
-
-`public/court.html` + `court.js`: sân food court 3D bằng Three.js (bản vendor trong `public/vendor/three`, three@0.187.0, MIT). Nhân vật đi bằng WASD/mũi tên hoặc joystick cảm ứng; mỗi quầy là một quán gần Vincom (tối đa 8), lại gần quầy thì hiện thông tin quán và nút mở link ShopeeFood. Dữ liệu lấy qua `nearby.js` (server nếu có, không thì bản chụp tĩnh).
+`crawler.mjs` + `server.mjs` (`GET /api/nearby`) vẫn còn: dùng Chromium headless (`npm run setup`) để đọc danh sách quán theo quận từ shopeefood.vn. API của ShopeeFood là nội bộ, không có tài liệu, có thể đổi bất cứ lúc nào và việc đọc có thể trái điều khoản; chỉ dùng thử cá nhân.

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <title>Food Court 3D - Vincom Đồng Khởi</title>
+  <title>Phố ẩm thực 3D</title>
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6ff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -19,9 +19,20 @@
     #title b { display: block; font-size: 15px; color: #ee4d2d; }
     #title small { color: #666; }
     #back { pointer-events: auto; background: #ee4d2d; color: #fff; text-decoration: none; border-radius: 12px; padding: 8px 12px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-    #hint { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .4s; white-space: nowrap; }
+    #hint { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 14px; pointer-events: none; transition: opacity .4s; text-align: center; width: max-content; max-width: calc(100vw - 32px); }
     #panel { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; }
     #panel h2 { margin: 0 0 4px; font-size: 16px; }
+    #panel .rank { color: #ee4d2d; }
+    #panel .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #eee; color: #555; }
+    #list { position: fixed; top: calc(60px + env(safe-area-inset-top)); right: 12px; width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; }
+    #list.open { display: block; }
+    #list button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; padding: 8px 12px; border: 0; border-bottom: 1px solid #f0f0f0; background: #fff; cursor: pointer; }
+    #list button small { display: block; color: #888; font-size: 11px; }
+    #list b { color: #ee4d2d; }
+    #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.1); pointer-events: none; }
+    #progress { height: 100%; width: 0; background: #ee4d2d; }
+    #hud .btns { display: flex; gap: 6px; pointer-events: auto; }
+    #list-toggle { font: inherit; font-size: 13px; background: #fff; color: #ee4d2d; border: 1px solid #ee4d2d; border-radius: 12px; padding: 8px 12px; cursor: pointer; }
     #panel p { margin: 3px 0; font-size: 13px; color: #555; }
     #panel .open { color: #1a8f3c; font-weight: 600; } #panel .closed { color: #c00; font-weight: 600; }
     #panel .row { display: flex; gap: 8px; margin-top: 10px; }
@@ -35,11 +46,13 @@
 <body>
   <canvas id="c"></canvas>
   <div id="hud">
-    <div id="title"><b>Food Court Vincom Đồng Khởi</b><small id="sub">Đang tải quán...</small></div>
-    <a id="back" href="./">Danh sách</a>
+    <div id="title"><b>Phố ẩm thực 3D</b><small id="sub">Đang tải quán...</small></div>
+    <div class="btns"><button id="list-toggle">Danh sách</button><a id="back" href="./">Trang chủ</a></div>
   </div>
-  <div id="hint">WASD / mũi tên để đi · lại gần quầy để xem quán</div>
+  <div id="hint">Đi bằng WASD / mũi tên / joystick · lại gần quầy để xem quán</div>
   <div id="panel"></div>
+  <div id="list"><div id="list-items"></div></div>
+  <div id="bar"><div id="progress"></div></div>
   <div id="joy"><div id="knob"></div></div>
   <script type="module" src="court.js"></script>
 </body>

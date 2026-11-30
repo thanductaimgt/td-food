@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Food Court" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <title>Quán gần Vincom Đồng Khởi</title>
+  <title>Danh sách quán ưu tiên</title>
   <style>
     :root { --accent: #ee4d2d; --bg: #f6f6f6; --card: #fff; --muted: #777; }
     * { box-sizing: border-box; }
@@ -41,50 +41,27 @@
 </head>
 <body>
   <header>
-    <h1>Quán ăn gần <span id="place">Vincom Center Đồng Khởi</span></h1>
-    <p>72 Lê Thánh Tôn, Bến Nghé, Quận 1, TP.HCM · dữ liệu từ ShopeeFood (demo)</p>
+    <h1>Danh sách quán ưu tiên</h1>
+    <p>Sắp theo thứ tự ưu tiên · dữ liệu ShopeeFood (demo)</p>
   </header>
   <main>
-    <p style="margin:0 0 10px"><a href="court.html" style="color:#ee4d2d;font-weight:600">Xem food court 3D →</a></p>
+    <p style="margin:0 0 10px"><a href="court.html" style="color:#ee4d2d;font-weight:600">Đi dạo phố ẩm thực 3D →</a></p>
     <div id="install">Cài như app: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>. <button id="install-close">Đóng</button></div>
-    <div class="bar">
-      <label>Bán kính
-        <select id="radius">
-          <option value="0.5">500 m</option>
-          <option value="1" selected>1 km</option>
-          <option value="2">2 km</option>
-          <option value="3">3 km</option>
-        </select>
-      </label>
-      <button id="reload" class="primary">Tải lại</button>
-    </div>
     <div id="status"></div>
     <div id="list"></div>
   </main>
   <script>
     const $ = id => document.getElementById(id)
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-    const fmtDistance = km => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(2)} km`)
 
-    function setStatus(text, kind = '') {
-      const el = $('status')
-      el.textContent = text
-      el.className = kind
-    }
-
-    function render(data) {
-      $('list').innerHTML = data.shops.map(s => `
+    function render(shops) {
+      $('list').innerHTML = shops.map(s => `
         <div class="card">
           <img src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
           <div class="info">
-            <p class="name">${esc(s.name)}</p>
+            <p class="name"><span style="color:var(--accent)">#${s.rank}</span> ${esc(s.name)}</p>
             <p class="meta">${esc(s.address)}</p>
-            <p class="meta">
-              <b>${fmtDistance(s.distanceKm)}</b>
-              ${s.rating ? ` · ★ ${s.rating} (${esc(s.reviews)})` : ''}
-              · <span class="${s.isOpen ? 'open' : 'closed'}">${s.isOpen ? 'Đang mở' : 'Đóng cửa'}</span>
-            </p>
-            <p class="meta">${s.categories.map(c => `<span class="tag">${esc(c)}</span>`).join('')}</p>
+            <p class="meta"><span class="tag">${esc(s.typeLabel)}</span></p>
             <div class="actions">
               <a href="${esc(s.url)}" target="_blank" rel="noopener">Mở trên ShopeeFood</a>
               <button data-url="${esc(s.url)}">Copy link</button>
@@ -93,47 +70,23 @@
         </div>`).join('')
     }
 
-    const HOME = { name: 'Vincom Center Đồng Khởi', lat: 10.7782, lng: 106.7019 }
-    const haversineKm = (lat1, lng1, lat2, lng2) => {
-      const rad = d => (d * Math.PI) / 180
-      const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 +
-        Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2
-      return 6371 * 2 * Math.asin(Math.sqrt(a))
-    }
-
-    // Ưu tiên server (dữ liệu mới); nếu không có server (ví dụ GitHub Pages) thì dùng bản chụp tĩnh.
-    async function fetchNearby(radiusKm) {
-      try {
-        const res = await fetch(`api/nearby?radius=${radiusKm}`)
-        if (res.ok && (res.headers.get('content-type') || '').includes('json')) return await res.json()
-      } catch {}
-      const res = await fetch('data/district-1.json')
-      if (!res.ok) throw new Error('Không tải được dữ liệu quán')
-      const snapshot = await res.json()
-      const shops = snapshot.shops
-        .map(s => ({ ...s, distanceKm: haversineKm(HOME.lat, HOME.lng, s.lat, s.lng) }))
-        .filter(s => s.distanceKm <= radiusKm)
-        .sort((a, b) => a.distanceKm - b.distanceKm)
-      return { radiusKm, fetchedAt: snapshot.at, snapshot: true, totalInDistrict: snapshot.shops.length, shops }
-    }
-
     async function load() {
       $('list').innerHTML = ''
-      setStatus('Đang lấy danh sách quán (nếu chạy bằng server, lần đầu có thể mất 10–30 giây)...')
-      $('reload').disabled = true
+      setStatus('Đang tải danh sách quán...')
       try {
-        const data = await fetchNearby($('radius').value)
-        render(data)
-        const when = new Date(data.fetchedAt).toLocaleString('vi-VN')
-        const base = `${data.shops.length} quán trong ${data.radiusKm} km (trên ${data.totalInDistrict} quán của Quận 1) · cập nhật ${when}`
-        if (data.stale) setStatus(`${base}. Dữ liệu cũ vì lỗi: ${data.warning}`, 'warn')
-        else if (data.snapshot) setStatus(`${base} · bản chụp, không tự cập nhật`)
-        else setStatus(base)
+        const res = await fetch('data/shops.json')
+        if (!res.ok) throw new Error('Không tải được dữ liệu quán')
+        const { shops } = await res.json()
+        render(shops)
+        setStatus(`${shops.length} quán, sắp theo thứ tự ưu tiên`)
       } catch (error) {
         setStatus(`Lỗi: ${error.message}`, 'error')
-      } finally {
-        $('reload').disabled = false
       }
+    }
+
+    function setStatus(text, kind = '') {
+      $('status').textContent = text
+      $('status').className = kind
     }
 
     $('list').addEventListener('click', e => {
@@ -141,8 +94,7 @@
       if (!url) return
       navigator.clipboard?.writeText(url).then(() => { e.target.textContent = 'Đã copy' })
     })
-    $('radius').addEventListener('change', load)
-    $('reload').addEventListener('click', load)
+
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
     if (isIos && !standalone && !localStorage.getItem('hideInstallHint')) $('install').style.display = 'block'
