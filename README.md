@@ -24,3 +24,14 @@ Biến môi trường: `PORT` (mặc định 8182), `CHROME_PATH` (dùng Chrome/
 - Chỉ lấy được ~23 quán của Quận 1 (độ dài danh sách theo quận mà trang trả về). Quán ở quận lân cận không có, kể cả khi gần Vincom.
 - Tọa độ Vincom là gần đúng.
 - Đây là API nội bộ không có tài liệu, có thể đổi bất cứ lúc nào, và việc đọc dữ liệu có thể trái điều khoản của ShopeeFood. Chỉ dùng thử cá nhân, không gọi dồn dập.
+
+## Deploy lên GitHub Pages
+
+GitHub Pages chỉ phục vụ file tĩnh nên không chạy được `server.mjs`. Thay vào đó xuất một bản chụp dữ liệu quán thành JSON, trang tự tính khoảng cách ở trình duyệt:
+
+```sh
+npm run build:pages            # gọi ShopeeFood qua Chromium headless, ghi dist/ (thêm -- --offline để dùng data/ có sẵn)
+# đẩy nội dung dist/ lên nhánh gh-pages (Settings → Pages → Deploy from a branch → gh-pages)
+```
+
+Dữ liệu trên Pages là bản chụp tại thời điểm build, không tự cập nhật: chạy lại `npm run build:pages` và đẩy lại nhánh `gh-pages` khi cần làm mới.
