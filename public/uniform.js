@@ -3,8 +3,8 @@ import * as THREE from 'three'
 // Đồng phục tài xế ShopeeFood (dùng chung cho ck và người bán hàng):
 // mũ bảo hiểm nửa đầu màu cam (logo trắng, quai đen), áo khoác bomber cam (cổ/bo tay/bo gấu đen, dải phản quang xám
 // ở vai và tay, logo ShopeeFood trắng trước ngực), quần đen, giày trắng, tay xách balo giữ nhiệt cam.
-const ORANGE = 0xf4561f
-const ORANGE_DARK = 0xd13f12
+const ORANGE = 0xff6a24
+const ORANGE_DARK = 0xe04e12
 const BLACK = 0x17171b
 const REFLECT = 0xc3c9d2
 const SKIN = 0xf5cfae
@@ -98,7 +98,7 @@ const decal = (map, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new T
 
 export function uniformMats() {
   return {
-    orange: mat(ORANGE, { emissive: 0x4a1608, emissiveIntensity: 0.55 }),
+    orange: mat(ORANGE, { emissive: 0x6a2208, emissiveIntensity: 0.7 }),
     orangeDark: mat(ORANGE_DARK, { emissive: 0x3a1004, emissiveIntensity: 0.5 }),
     black: mat(BLACK, { roughness: 0.8 }),
     reflect: mat(REFLECT, { roughness: 0.35, metalness: 0.2, emissive: 0x6a7078, emissiveIntensity: 0.55 }),
