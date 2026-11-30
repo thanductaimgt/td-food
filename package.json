@@ -1,0 +1,17 @@
+{
+  "name": "td-food",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Demo: quán ăn ShopeeFood gần một địa chỉ (mặc định Vincom Center Đồng Khởi, Q1, HCM)",
+  "type": "module",
+  "scripts": {
+    "setup": "playwright-core install chromium",
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quán gần Vincom Đồng Khởi</title>
+  <style>
+    :root { --accent: #ee4d2d; --bg: #f6f6f6; --card: #fff; --muted: #777; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: #222; }
+    header { background: var(--accent); color: #fff; padding: 16px; }
+    header h1 { margin: 0 0 4px; font-size: 18px; }
+    header p { margin: 0; font-size: 13px; opacity: .9; }
+    main { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
+    select, button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #ccc; background: #fff; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #status { font-size: 13px; color: var(--muted); margin: 6px 0 12px; min-height: 18px; }
+    #status.warn { color: #b26a00; }
+    #status.error { color: #c00; }
+    .card { display: flex; gap: 12px; background: var(--card); border-radius: 10px; padding: 10px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .card img { width: 88px; height: 88px; border-radius: 8px; object-fit: cover; background: #eee; flex: none; }
+    .info { min-width: 0; flex: 1; }
+    .name { font-weight: 600; margin: 0 0 2px; }
+    .meta { font-size: 13px; color: var(--muted); margin: 2px 0; }
+    .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eee; margin-right: 4px; }
+    .open { color: #1a8f3c; } .closed { color: #c00; }
+    .actions { margin-top: 6px; display: flex; gap: 6px; }
+    .actions a, .actions button { font-size: 13px; text-decoration: none; color: inherit; }
+    .actions a { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Quán ăn gần <span id="place">Vincom Center Đồng Khởi</span></h1>
+    <p>72 Lê Thánh Tôn, Bến Nghé, Quận 1, TP.HCM · dữ liệu từ ShopeeFood (demo)</p>
+  </header>
+  <main>
+    <div class="bar">
+      <label>Bán kính
+        <select id="radius">
+          <option value="0.5">500 m</option>
+          <option value="1" selected>1 km</option>
+          <option value="2">2 km</option>
+          <option value="3">3 km</option>
+        </select>
+      </label>
+      <button id="reload" class="primary">Tải lại</button>
+    </div>
+    <div id="status"></div>
+    <div id="list"></div>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id)
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    const fmtDistance = km => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(2)} km`)
+
+    function setStatus(text, kind = '') {
+      const el = $('status')
+      el.textContent = text
+      el.className = kind
+    }
+
+    function render(data) {
+      $('list').innerHTML = data.shops.map(s => `
+        <div class="card">
+          <img src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <div class="info">
+            <p class="name">${esc(s.name)}</p>
+            <p class="meta">${esc(s.address)}</p>
+            <p class="meta">
+              <b>${fmtDistance(s.distanceKm)}</b>
+              ${s.rating ? ` · ★ ${s.rating} (${esc(s.reviews)})` : ''}
+              · <span class="${s.isOpen ? 'open' : 'closed'}">${s.isOpen ? 'Đang mở' : 'Đóng cửa'}</span>
+            </p>
+            <p class="meta">${s.categories.map(c => `<span class="tag">${esc(c)}</span>`).join('')}</p>
+            <div class="actions">
+              <a href="${esc(s.url)}" target="_blank" rel="noopener">Mở trên ShopeeFood</a>
+              <button data-url="${esc(s.url)}">Copy link</button>
+            </div>
+          </div>
+        </div>`).join('')
+    }
+
+    async function load() {
+      $('list').innerHTML = ''
+      setStatus('Đang lấy danh sách quán từ ShopeeFood (lần đầu có thể mất 10–30 giây)...')
+      $('reload').disabled = true
+      try {
+        const res = await fetch(`api/nearby?radius=${$('radius').value}`)
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || res.statusText)
+        render(data)
+        const when = new Date(data.fetchedAt).toLocaleTimeString('vi-VN')
+        const base = `${data.shops.length} quán trong ${data.radiusKm} km (trên ${data.totalInDistrict} quán của Quận 1) · cập nhật ${when}`
+        if (data.stale) setStatus(`${base}. Dữ liệu cũ vì lỗi: ${data.warning}`, 'warn')
+        else setStatus(base)
+      } catch (error) {
+        setStatus(`Lỗi: ${error.message}`, 'error')
+      } finally {
+        $('reload').disabled = false
+      }
+    }
+
+    $('list').addEventListener('click', e => {
+      const url = e.target.dataset?.url
+      if (!url) return
+      navigator.clipboard?.writeText(url).then(() => { e.target.textContent = 'Đã copy' })
+    })
+    $('radius').addEventListener('change', load)
+    $('reload').addEventListener('click', load)
+    load()
+  </script>
+</body>
+</html>
