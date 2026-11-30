@@ -35,3 +35,7 @@ npm run build:pages            # gọi ShopeeFood qua Chromium headless, ghi dis
 ```
 
 Dữ liệu trên Pages là bản chụp tại thời điểm build, không tự cập nhật: chạy lại `npm run build:pages` và đẩy lại nhánh `gh-pages` khi cần làm mới.
+
+## Food court 3D (bản thử)
+
+`public/court.html` + `court.js`: sân food court 3D bằng Three.js (bản vendor trong `public/vendor/three`, three@0.187.0, MIT). Nhân vật đi bằng WASD/mũi tên hoặc joystick cảm ứng; mỗi quầy là một quán gần Vincom (tối đa 8), lại gần quầy thì hiện thông tin quán và nút mở link ShopeeFood. Dữ liệu lấy qua `nearby.js` (server nếu có, không thì bản chụp tĩnh).

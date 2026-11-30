@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#ffd7a8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>Food Court 3D - Vincom Đồng Khởi</title>
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6ff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+    #title { background: rgba(255,255,255,.85); border-radius: 12px; padding: 8px 12px; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    #title b { display: block; font-size: 15px; color: #ee4d2d; }
+    #title small { color: #666; }
+    #back { pointer-events: auto; background: #ee4d2d; color: #fff; text-decoration: none; border-radius: 12px; padding: 8px 12px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    #hint { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .4s; white-space: nowrap; }
+    #panel { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; }
+    #panel h2 { margin: 0 0 4px; font-size: 16px; }
+    #panel p { margin: 3px 0; font-size: 13px; color: #555; }
+    #panel .open { color: #1a8f3c; font-weight: 600; } #panel .closed { color: #c00; font-weight: 600; }
+    #panel .row { display: flex; gap: 8px; margin-top: 10px; }
+    #panel a, #panel button { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid #ee4d2d; background: #fff; color: #ee4d2d; text-decoration: none; cursor: pointer; }
+    #panel a.primary { background: #ee4d2d; color: #fff; }
+    #joy { position: fixed; left: calc(24px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.8); display: none; touch-action: none; }
+    #knob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: rgba(238,77,45,.9); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+    @media (pointer: coarse) { #joy { display: block; } #panel { bottom: calc(150px + env(safe-area-inset-bottom)); } #hint { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div id="title"><b>Food Court Vincom Đồng Khởi</b><small id="sub">Đang tải quán...</small></div>
+    <a id="back" href="./">Danh sách</a>
+  </div>
+  <div id="hint">WASD / mũi tên để đi · lại gần quầy để xem quán</div>
+  <div id="panel"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <script type="module" src="court.js"></script>
+</body>
+</html>
