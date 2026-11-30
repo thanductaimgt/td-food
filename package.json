@@ -7,7 +7,8 @@
   "scripts": {
     "setup": "playwright-core install chromium",
     "start": "node server.mjs",
-    "build:pages": "node scripts/build-pages.mjs"
+    "build:pages": "node scripts/build-pages.mjs",
+    "refresh:status": "node scripts/refresh-status.mjs"
   },
   "engines": {
     "node": ">=18"

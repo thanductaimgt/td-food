@@ -14,8 +14,7 @@
    "brand": "jollibee",
    "deliveryId": 375631,
    "openTime": "08:30",
-   "closeTime": "23:08",
-   "snapshotOpen": true
+   "closeTime": "23:08"
   },
   {
    "rank": 2,
@@ -29,9 +28,8 @@
    "typeLabel": "Cháo",
    "brand": null,
    "deliveryId": 108092,
-   "openTime": null,
-   "closeTime": null,
-   "snapshotOpen": false
+   "openTime": "16:05",
+   "closeTime": "19:30"
   },
   {
    "rank": 3,
@@ -46,8 +44,7 @@
    "brand": null,
    "deliveryId": 142431,
    "openTime": "00:00",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 4,
@@ -61,9 +58,8 @@
    "typeLabel": "Chân gà sốt Thái",
    "brand": null,
    "deliveryId": 384951,
-   "openTime": null,
-   "closeTime": null,
-   "snapshotOpen": false
+   "openTime": "16:00",
+   "closeTime": "23:30"
   },
   {
    "rank": 5,
@@ -78,8 +74,7 @@
    "brand": null,
    "deliveryId": 349641,
    "openTime": "10:30",
-   "closeTime": "22:00",
-   "snapshotOpen": true
+   "closeTime": "22:00"
   },
   {
    "rank": 6,
@@ -95,7 +90,7 @@
    "deliveryId": 186946,
    "openTime": null,
    "closeTime": null,
-   "snapshotOpen": false
+   "closedUntil": "2026-12-01 11:30"
   },
   {
    "rank": 7,
@@ -110,8 +105,7 @@
    "brand": null,
    "deliveryId": 176920,
    "openTime": "11:30",
-   "closeTime": "22:00",
-   "snapshotOpen": true
+   "closeTime": "22:00"
   },
   {
    "rank": 8,
@@ -126,8 +120,7 @@
    "brand": null,
    "deliveryId": 350599,
    "openTime": "12:00",
-   "closeTime": "21:35",
-   "snapshotOpen": true
+   "closeTime": "21:35"
   },
   {
    "rank": 9,
@@ -142,8 +135,7 @@
    "brand": null,
    "deliveryId": 364263,
    "openTime": "00:00",
-   "closeTime": "23:59",
-   "snapshotOpen": false
+   "closeTime": "23:59"
   },
   {
    "rank": 10,
@@ -159,7 +151,7 @@
    "deliveryId": 108303,
    "openTime": null,
    "closeTime": null,
-   "snapshotOpen": false
+   "closedUntil": "2026-12-01 09:30"
   },
   {
    "rank": 11,
@@ -174,8 +166,7 @@
    "brand": null,
    "deliveryId": 436670,
    "openTime": "11:00",
-   "closeTime": "22:00",
-   "snapshotOpen": true
+   "closeTime": "22:00"
   },
   {
    "rank": 12,
@@ -190,8 +181,7 @@
    "brand": null,
    "deliveryId": 374427,
    "openTime": "09:00",
-   "closeTime": "23:00",
-   "snapshotOpen": true
+   "closeTime": "23:00"
   },
   {
    "rank": 13,
@@ -206,8 +196,7 @@
    "brand": null,
    "deliveryId": 430281,
    "openTime": "08:00",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 14,
@@ -223,7 +212,7 @@
    "deliveryId": 369386,
    "openTime": null,
    "closeTime": null,
-   "snapshotOpen": false
+   "closedUntil": "2026-12-01 15:30"
   },
   {
    "rank": 15,
@@ -238,8 +227,7 @@
    "brand": "jollibee",
    "deliveryId": 425848,
    "openTime": "09:00",
-   "closeTime": "22:00",
-   "snapshotOpen": true
+   "closeTime": "22:00"
   },
   {
    "rank": 16,
@@ -254,8 +242,7 @@
    "brand": null,
    "deliveryId": 298784,
    "openTime": "08:15",
-   "closeTime": "22:15",
-   "snapshotOpen": true
+   "closeTime": "22:15"
   },
   {
    "rank": 17,
@@ -270,8 +257,7 @@
    "brand": null,
    "deliveryId": 365538,
    "openTime": "00:00",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 18,
@@ -286,8 +272,7 @@
    "brand": null,
    "deliveryId": 344988,
    "openTime": "14:55",
-   "closeTime": "21:30",
-   "snapshotOpen": true
+   "closeTime": "21:30"
   },
   {
    "rank": 19,
@@ -302,8 +287,7 @@
    "brand": null,
    "deliveryId": 19424,
    "openTime": "08:00",
-   "closeTime": "23:00",
-   "snapshotOpen": true
+   "closeTime": "23:00"
   },
   {
    "rank": 20,
@@ -318,8 +302,7 @@
    "brand": null,
    "deliveryId": 215970,
    "openTime": "11:00",
-   "closeTime": "21:00",
-   "snapshotOpen": true
+   "closeTime": "21:00"
   },
   {
    "rank": 21,
@@ -334,8 +317,7 @@
    "brand": null,
    "deliveryId": 458896,
    "openTime": "00:00",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 22,
@@ -350,8 +332,7 @@
    "brand": null,
    "deliveryId": 425229,
    "openTime": "09:30",
-   "closeTime": "21:30",
-   "snapshotOpen": true
+   "closeTime": "21:30"
   },
   {
    "rank": 23,
@@ -366,8 +347,7 @@
    "brand": null,
    "deliveryId": 219377,
    "openTime": "06:30",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 24,
@@ -382,8 +362,7 @@
    "brand": null,
    "deliveryId": 449875,
    "openTime": "09:00",
-   "closeTime": "22:45",
-   "snapshotOpen": true
+   "closeTime": "22:45"
   },
   {
    "rank": 25,
@@ -398,8 +377,7 @@
    "brand": "jollibee",
    "deliveryId": 4427,
    "openTime": "08:00",
-   "closeTime": "22:00",
-   "snapshotOpen": true
+   "closeTime": "22:00"
   },
   {
    "rank": 26,
@@ -415,7 +393,7 @@
    "deliveryId": 416133,
    "openTime": null,
    "closeTime": null,
-   "snapshotOpen": false
+   "closedUntil": "2026-12-01 06:00"
   },
   {
    "rank": 27,
@@ -430,8 +408,7 @@
    "brand": null,
    "deliveryId": 368259,
    "openTime": "08:30",
-   "closeTime": "22:20",
-   "snapshotOpen": true
+   "closeTime": "22:20"
   },
   {
    "rank": 28,
@@ -445,9 +422,8 @@
    "typeLabel": "Bánh tráng / ăn vặt",
    "brand": null,
    "deliveryId": 368056,
-   "openTime": null,
-   "closeTime": null,
-   "snapshotOpen": false
+   "openTime": "16:00",
+   "closeTime": "22:00"
   },
   {
    "rank": 29,
@@ -462,8 +438,7 @@
    "brand": null,
    "deliveryId": 303879,
    "openTime": "11:00",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 30,
@@ -479,7 +454,7 @@
    "deliveryId": 90286,
    "openTime": null,
    "closeTime": null,
-   "snapshotOpen": false
+   "closedUntil": null
   },
   {
    "rank": 31,
@@ -494,8 +469,7 @@
    "brand": null,
    "deliveryId": 326963,
    "openTime": "00:00",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 32,
@@ -510,8 +484,7 @@
    "brand": null,
    "deliveryId": 332802,
    "openTime": "09:00",
-   "closeTime": "23:00",
-   "snapshotOpen": false
+   "closeTime": "23:00"
   },
   {
    "rank": 33,
@@ -526,8 +499,7 @@
    "brand": null,
    "deliveryId": 399321,
    "openTime": "06:30",
-   "closeTime": "21:00",
-   "snapshotOpen": true
+   "closeTime": "21:00"
   },
   {
    "rank": 34,
@@ -542,8 +514,7 @@
    "brand": null,
    "deliveryId": 397975,
    "openTime": "10:30",
-   "closeTime": "23:59",
-   "snapshotOpen": true
+   "closeTime": "23:59"
   },
   {
    "rank": 35,
@@ -558,8 +529,7 @@
    "brand": null,
    "deliveryId": 359471,
    "openTime": "08:00",
-   "closeTime": "21:30",
-   "snapshotOpen": true
+   "closeTime": "21:30"
   },
   {
    "rank": 36,
@@ -573,9 +543,8 @@
    "typeLabel": "Cháo",
    "brand": null,
    "deliveryId": 409703,
-   "openTime": null,
-   "closeTime": null,
-   "snapshotOpen": false
+   "openTime": "16:15",
+   "closeTime": "23:50"
   },
   {
    "rank": 37,
@@ -590,8 +559,7 @@
    "brand": null,
    "deliveryId": 412822,
    "openTime": "10:00",
-   "closeTime": "21:45",
-   "snapshotOpen": true
+   "closeTime": "21:45"
   },
   {
    "rank": 38,
@@ -606,9 +574,8 @@
    "brand": null,
    "deliveryId": 358712,
    "openTime": "09:00",
-   "closeTime": "21:10",
-   "snapshotOpen": true
+   "closeTime": "21:10"
   }
  ],
- "statusSnapshotAt": "2026-11-30"
+ "statusSnapshotAt": "2026-11-30T09:56:03.540Z"
 }

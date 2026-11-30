@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { santaHat } from './noel.js'
+import { optimize } from './optimize.js'
 
 // Sáu chú mèo của nhà: mỗi bé có màu lông, đốm, độ mập và kích thước riêng.
 const mats = new Map()
@@ -155,6 +157,12 @@ export function createCat(style) {
   mesh(head, SPHERE, mat(style.noseColor ?? 0xff9db0), { y: -0.045, z: 0.265, sx: style.noseDot ? 0.04 : 0.03, sy: 0.026, sz: 0.026 })
   if (style.noseDot) mesh(head, SPHERE, basic(0x111111), { y: -0.02, z: 0.262, sx: 0.016, sy: 0.016, sz: 0.012 }) // chấm đen trên mũi
 
+  // mũ Noel xinh xinh
+  const hat = santaHat(0.62)
+  hat.position.set(0.02, 0.2, -0.03)
+  hat.rotation.set(-0.3, 0, 0.2)
+  head.add(hat)
+
   // chân (to và ngắn hơn với bé mập)
   const legTop = bodyY - 0.1
   const legs = [[-0.16 * f, 0.27 * f], [0.16 * f, 0.27 * f], [-0.16 * f, -0.27 * f], [0.16 * f, -0.27 * f]].map(([x, z]) => {
@@ -185,6 +193,8 @@ export function createCat(style) {
   const tag = nameTag(style.name)
   tag.position.y = (bodyY + 0.62 * hs) * S + 0.32
   root.add(tag)
+
+  optimize(root)
 
   // phase: pha chạy, move01: 0 đứng → 1 chạy, t: thời gian
   function animate(phase, move01, t) {

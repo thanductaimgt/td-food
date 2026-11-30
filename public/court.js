@@ -5,6 +5,11 @@ import { createCat, CAT_STYLES } from './cats.js'
 import { LOCATION, buildMoreUrl } from './config.js'
 import { loadStatuses, describeSource } from './status.js'
 import { createSky } from './sky.js'
+import { createCastle } from './castle.js'
+import { createSleigh } from './sleigh.js'
+import { createAudio } from './audio.js'
+import { optimize } from './optimize.js'
+import { createSnowfall, snowGroundTexture, snowCap, xmasTree, giftStack, candyCane, snowman, wreath, garland, stripedMaterial, santaHat } from './noel.js'
 
 const PAIR_SPACING = 6.2
 const STREET_X = 9.2 // khoảng cách từ tim đường tới tâm mỗi quầy
@@ -15,14 +20,15 @@ const SPEED = 6
 const BOOST_MAX = 1.9
 const BOOST_KEY_HOLD = 1.0 // giữ phím di chuyển quá số giây này thì chạy nhanh
 const BOOST_JOY = 1.35 // kéo joystick quá 1.35 lần bán kính thì chạy nhanh
-const MAX_Z = 16
-const FOUNTAIN = { x: 0, z: 8 }
-const SPAWN_Z = 12
+const MAX_Z = 18
+const FOUNTAIN = { x: 0, z: 8 } // vị trí lâu đài phun nước
+const FOUNTAIN_R = 2.9
+const SPAWN_Z = 14
 const START_GATE_Z = 2
 const MORE_GATE_Z = START_Z - Math.floor(37 / 2) * PAIR_SPACING - 9
 const MIN_Z = MORE_GATE_Z - 7
-const SIGN_LOAD_DIST = 55
-const VISIBLE_DIST = 75
+const SIGN_LOAD_DIST = 48
+const VISIBLE_DIST = 56
 
 const $ = id => document.getElementById(id)
 // ảnh quán ở kích thước nhỏ hơn (CDN hỗ trợ đổi kích thước qua hậu tố trong URL)
@@ -43,10 +49,7 @@ scene.fog = new THREE.Fog(0x0a1030, 38, 100)
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200)
 const CAMERA_OFFSET = new THREE.Vector3(0, 7.2, 11)
 
-scene.add(new THREE.HemisphereLight(0x8696f0, 0x2a2438, 0.6))
-const fill = new THREE.DirectionalLight(0x7183c8, 0.4)
-fill.position.set(-10, 15, 30)
-scene.add(fill)
+scene.add(new THREE.HemisphereLight(0x9aa8f5, 0x3a3450, 0.85))
 const sun = new THREE.DirectionalLight(0xaebcff, 0.9) // ánh trăng
 sun.castShadow = true
 sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048)
@@ -54,9 +57,14 @@ Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, n
 scene.add(sun, sun.target)
 
 const sky = createSky(scene, renderer)
+const snow = createSnowfall(scene)
+const sleigh = createSleigh()
+scene.add(sleigh.root)
+const audio = createAudio()
+sleigh.state.onShout = () => audio.hohoho()
 const heroLight = new THREE.PointLight(0xffe2b8, 9, 9, 2)
 scene.add(heroLight)
-const lightPool = Array.from({ length: 6 }, () => {
+const lightPool = Array.from({ length: 4 }, () => {
   const l = new THREE.PointLight(0xffc27a, 0, 15, 2)
   scene.add(l)
   return l
@@ -77,58 +85,47 @@ function canvasTexture(w, h, draw) {
 const hex = n => '#' + n.toString(16).padStart(6, '0')
 
 // nền: cỏ + đường gạch dài
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), std(0x4f7d52, { roughness: 1 }))
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), std(0xd9e6f4, { roughness: 1 })) // nền tuyết
 grass.rotation.x = -Math.PI / 2
 grass.position.y = -0.02
 grass.receiveShadow = true
 scene.add(grass)
 
-const tileTex = canvasTexture(128, 128, (g, w, h) => {
-  g.fillStyle = '#f7e3c4'
-  g.fillRect(0, 0, w, h)
-  g.fillStyle = '#f1d3a6'
-  g.fillRect(0, 0, w / 2, h / 2)
-  g.fillRect(w / 2, h / 2, w / 2, h / 2)
-})
-tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping
+const tileTex = snowGroundTexture()
 const STREET_LEN = MAX_Z - MIN_Z + 14
 const STREET_W = 2 * STREET_X + 7
-tileTex.repeat.set(STREET_W / 4, STREET_LEN / 4)
+tileTex.repeat.set(STREET_W / 6, STREET_LEN / 6)
 const street = new THREE.Mesh(new THREE.PlaneGeometry(STREET_W, STREET_LEN), new THREE.MeshStandardMaterial({ map: tileTex, roughness: 1 }))
 street.rotation.x = -Math.PI / 2
 street.position.set(0, 0, MAX_Z + 4 - STREET_LEN / 2)
 street.receiveShadow = true
 scene.add(street)
 
-// đài phun nước ở quảng trường đầu phố
-const fountain = new THREE.Group()
-const fBase = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 0.5, 32), std(0xcfd8dc))
-fBase.position.y = 0.25
-const fWater = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.52, 32), std(0x4fc3f7, { roughness: 0.2, emissive: 0x1a78b8, emissiveIntensity: 0.7 }))
-fWater.position.y = 0.27
-const fCol = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.2, 16), std(0xcfd8dc))
-fCol.position.y = 1
-const fTop = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), std(0x81d4fa, { roughness: 0.2, emissive: 0x3fa6e0, emissiveIntensity: 0.8 }))
-fTop.position.y = 1.7
-fountain.add(fBase, fWater, fCol, fTop)
-fountain.traverse(o => (o.castShadow = true))
-fountain.position.set(FOUNTAIN.x, 0, FOUNTAIN.z)
-scene.add(fountain)
+// lâu đài kiểu Disneyland giữa hồ phun nước cầu vồng ở quảng trường đầu phố
+const castle = createCastle()
+castle.root.position.set(FOUNTAIN.x, 0, FOUNTAIN.z)
+castle.root.scale.setScalar(0.66)
+scene.add(castle.root)
 
 // ---------- gates ----------
-const gates = [] // { z, mats }: mờ đi khi camera ở gần để không che tầm nhìn
-const gateBulbs = [] // vị trí đèn trang trí trên cổng (toạ độ thế giới)
+const gates = [] // { z, mats, decor }: mờ / ẩn khi camera ở gần để không che tầm nhìn
+const gateBulbs = [] // vị trí đèn trang trí (toạ độ thế giới)
 
-function buildGate({ z, half, height, title, subtitle, color, portal }) {
+function buildGate({ z, half, height, title, subtitle, color, trim, stripe, portal }) {
   const g = new THREE.Group()
   const mats = []
+  const decor = new THREE.Group()
+  g.add(decor)
   const solid = () => {
     const m = std(color, { transparent: true })
     mats.push(m)
     return m
   }
   ;[-1, 1].forEach(s => {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1, height, 1), solid())
+    const pm = stripedMaterial(Math.round(height / 0.9), stripe)
+    pm.transparent = true
+    mats.push(pm)
+    const p = new THREE.Mesh(new THREE.BoxGeometry(1, height, 1), pm)
     p.position.set(s * half, height / 2, 0)
     g.add(p)
   })
@@ -139,16 +136,23 @@ function buildGate({ z, half, height, title, subtitle, color, portal }) {
   const tex = canvasTexture(cw, ch, (c, w, h) => {
     c.fillStyle = hex(color)
     c.fillRect(0, 0, w, h)
-    c.strokeStyle = 'rgba(255,255,255,.6)'
-    c.lineWidth = 6
-    c.strokeRect(10, 10, w - 20, h - 20)
+    c.strokeStyle = hex(trim)
+    c.lineWidth = 10
+    c.strokeRect(12, 12, w - 24, h - 24)
+    c.strokeStyle = 'rgba(255,255,255,.7)'
+    c.lineWidth = 3
+    c.strokeRect(26, 26, w - 52, h - 52)
     c.fillStyle = '#fff'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = `bold ${Math.round(h * 0.5)}px system-ui, sans-serif`
-    c.fillText(title, w / 2, h * 0.38)
-    c.font = `${Math.round(h * 0.22)}px system-ui, sans-serif`
-    c.fillText(subtitle, w / 2, h * 0.78)
+    c.shadowColor = 'rgba(0,0,0,.35)'
+    c.shadowBlur = 8
+    c.font = `bold ${Math.round(h * 0.46)}px system-ui, sans-serif`
+    c.fillText(title, w / 2, h * 0.4)
+    c.shadowBlur = 0
+    c.fillStyle = hex(trim)
+    c.font = `${Math.round(h * 0.2)}px system-ui, sans-serif`
+    c.fillText(subtitle, w / 2, h * 0.76)
   })
   const face = new THREE.MeshBasicMaterial({ map: tex, transparent: true })
   mats.push(face)
@@ -162,16 +166,48 @@ function buildGate({ z, half, height, title, subtitle, color, portal }) {
     g.add(plane)
     g.userData.portal = pm
   }
+
+  // ---- trang trí Noel: tuyết đọng, dây lá thông có đèn, mũ ông già Noel, vòng hoa, quà, kẹo gậy, thông ----
+  const cap = snowCap(beamW + 0.5, 1.1, 0.3)
+  cap.position.set(0, height + beamH / 2 + 0.05, 0)
+  decor.add(cap)
+  ;[-1, 1].forEach(s => {
+    const pc = snowCap(1.3, 1.3, 0.2)
+    pc.position.set(s * half, height + beamH / 2 + 0.05, 0)
+    decor.add(pc)
+    const w = wreath(0.55)
+    w.position.set(s * half, height * 0.52, 0.55)
+    decor.add(w)
+    const gifts = giftStack()
+    gifts.scale.setScalar(1.25)
+    gifts.position.set(s * (half + 1.5), 0, 0.9)
+    decor.add(gifts)
+    const cane = candyCane(1.5)
+    cane.position.set(s * (half + 2.4), 0, 1.1)
+    decor.add(cane)
+    const tree = xmasTree(2.6)
+    tree.position.set(s * (half + 3.4), 0, 0.2)
+    decor.add(tree)
+  })
+  const gl = garland(beamW - 0.8, 0.6)
+  gl.group.position.set(0, height - beamH / 2 + 0.1, 0.5)
+  decor.add(gl.group)
+  gl.bulbs.forEach(([x, y, zz]) => gateBulbs.push({ x, y: height - beamH / 2 + 0.1 + y, z: z + 0.5 + zz }))
+  const hat = santaHat(2.4)
+  hat.position.set(-beamW / 2 + 1.3, height + beamH / 2 + 0.55, 0.2)
+  hat.rotation.set(0, 0, 0.35)
+  decor.add(hat)
+
+  optimize(decor, { flatten: true })
   g.position.z = z
   scene.add(g)
-  gates.push({ z, mats })
-  const step = half > 10 ? 1 : 0.7
-  for (let x = -half + 0.4; x <= half - 0.3; x += step) gateBulbs.push({ x, y: height - beamH / 2 - 0.15, z: z + 0.5 })
+  gates.push({ z, mats, decor })
   return g
 }
 
-buildGate({ z: START_GATE_Z, half: 12.5, height: 5.2, title: 'CHỢ ĐÊM CK IU MIMI 😘', subtitle: 'đi xa dần = ưu tiên thấp dần', color: 0xee4d2d })
-const moreGate = buildGate({ z: MORE_GATE_Z, half: 6.8, height: 5.2, title: 'XEM THÊM  →', subtitle: 'đi qua cổng để mở ShopeeFood', color: 0x1e88e5, portal: true })
+buildGate({ z: START_GATE_Z, half: 12.5, height: 5.0, title: 'CHỢ ĐÊM CK IU MIMI 😘', subtitle: '🎄 Giáng sinh an lành · đi xa dần = ưu tiên thấp dần ❄', color: 0xb3202e, trim: 0xffc83d, stripe: '#d62839' })
+// cổng "xem thêm": màu ShopeeFood (cam) + phong cách Noel
+const moreGate = buildGate({ z: MORE_GATE_Z, half: 6.8, height: 5.0, title: 'ShopeeFood', subtitle: '🎁 Xem thêm quán · đi qua cổng để mở app', color: 0xee4d2d, trim: 0xfff1d6, stripe: '#ee4d2d', portal: true })
 
 function updateGates() {
   for (const gate of gates) {
@@ -181,8 +217,71 @@ function updateGates() {
       m.opacity = o
       m.visible = o > 0.02
     }
+    gate.decor.visible = o > 0.3
   }
 }
+
+// ---------- trang trí Noel dọc phố ----------
+const decorGroups = [] // ẩn khi ở xa để giảm số draw call
+const CROSS_STRING_Y = 10.2 // đủ cao để dây đèn nằm trên camera và trên đường bay của xe Noel
+
+function placeStreetDecor() {
+  const pairs = 19
+  for (let p = 0; p < pairs - 1; p++) {
+    const z = START_Z - p * PAIR_SPACING - PAIR_SPACING / 2
+    ;[-1, 1].forEach((side, si) => {
+      // vật nhỏ nằm ở khe giữa hai quầy, sát mép lối đi (thấp hơn quầy để không che)
+      const g = new THREE.Group()
+      g.position.set(side * 6.7, 0, z)
+      const kind = (p * 2 + si) % 4
+      if (kind === 0) g.add(xmasTree(1.9))
+      else if (kind === 1) {
+        const gs = giftStack()
+        gs.scale.setScalar(0.8)
+        g.add(gs)
+      } else if (kind === 2) {
+        const c1 = candyCane(1.3)
+        const c2 = candyCane(0.95)
+        c1.position.x = -0.25
+        c2.position.set(0.25, 0, 0.3)
+        g.add(c1, c2)
+      } else g.add(snowman())
+      optimize(g, { flatten: true })
+      scene.add(g)
+      decorGroups.push(g)
+    })
+    // hàng thông lớn phía sau quầy (cách một khe), có đèn nháy
+    if (p % 2 === 0)
+      [-1, 1].forEach(side => {
+        const local = []
+        const tree = xmasTree(4.4, local)
+        optimize(tree, { flatten: true })
+        tree.position.set(side * 14.4, 0, z)
+        scene.add(tree)
+        decorGroups.push(tree)
+        local.forEach(([x, y, zz]) => gateBulbs.push({ x: tree.position.x + x, y, z: tree.position.z + zz }))
+      })
+  }
+  // dây đèn giăng ngang phố, cao hơn camera nên không che tầm nhìn
+  for (let p = 1; p < pairs; p += 3) {
+    const z0 = START_Z - p * PAIR_SPACING
+    const gl = garland(2 * (STREET_X + 3.6), 1.2)
+    optimize(gl.group, { flatten: true })
+    gl.group.position.set(0, CROSS_STRING_Y, z0)
+    scene.add(gl.group)
+    decorGroups.push(gl.group)
+    gl.bulbs.forEach(([x, y, zz]) => gateBulbs.push({ x, y: CROSS_STRING_Y + y, z: z0 + zz }))
+    ;[-1, 1].forEach(side => {
+      const pm = stripedMaterial(Math.round(CROSS_STRING_Y / 0.9))
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, CROSS_STRING_Y, 8), pm)
+      pole.position.set(side * (STREET_X + 3.6), CROSS_STRING_Y / 2, z0)
+      pole.castShadow = true
+      scene.add(pole)
+      decorGroups.push(pole)
+    })
+  }
+}
+placeStreetDecor()
 
 // ---------- stalls ----------
 const stalls = []
@@ -382,12 +481,21 @@ function buildStall(shop) {
   )
   halo.position.set(0, 3.55, 0.04)
 
-  group.add(body, counter, counterFront, awning, sign, halo, prop, mini)
+  // tuyết đọng trên mái hiên và bảng hiệu
+  const awnSnow = snowCap(4.1, 1.7, 0.07)
+  awnSnow.position.set(0, 2.76, 1.0)
+  awnSnow.rotation.x = 0.28
+  const signSnow = snowCap(3.8, 0.4, 0.07)
+  signSnow.position.set(0, 4.22, 0.2)
+
+  halo.userData.keep = true // quầng sáng đổi độ sáng theo thời gian, không gộp
+  group.add(body, counter, counterFront, awning, sign, halo, prop, mini, awnSnow, signSnow)
   ;[body, counter, counterFront, awning, sign].forEach(o => {
     o.castShadow = true
     o.receiveShadow = true
   })
 
+  optimize(group, { flatten: true })
   const i = shop.rank - 1
   const left = i % 2 === 0
   const pair = Math.floor(i / 2)
@@ -464,6 +572,7 @@ const WARM = new THREE.Color(0xfff0c4)
 const PINK = new THREE.Color(0xff8fc8)
 const CYAN = new THREE.Color(0x7fe0ff)
 const RED = new THREE.Color(0xff3535)
+const NOEL_LIGHTS = [new THREE.Color(0xff3b3b), new THREE.Color(0x3bff7a), new THREE.Color(0xffd23b), new THREE.Color(0xfff6e0)]
 let bulbs = []
 let bulbMesh = null
 let glowColors = null
@@ -521,8 +630,8 @@ const _c = new THREE.Color()
 function bulbColor(b, t, out) {
   const owner = b.owner
   if (b.kind === 'gate') {
-    const on = (Math.floor(t * 4) + b.i) % 3 === 0
-    return out.setHSL((b.i * 0.07 + t * 0.1) % 1, 0.9, 0.6).multiplyScalar(on ? 1 : 0.18)
+    const k = (b.i + Math.floor(t * 2.5)) % 4
+    return out.copy(NOEL_LIGHTS[k]).multiplyScalar(0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 4 + b.i * 0.9)))
   }
   if (owner.closed) {
     // quán đóng cửa: tắt hết đèn, chỉ giữ 4 đèn đỏ quanh bảng đóng cửa
@@ -761,7 +870,7 @@ function nearestStall(pos) {
   return best
 }
 
-function avoidFountain(pos, r = 2.5) {
+function avoidFountain(pos, r = FOUNTAIN_R) {
   const dx = pos.x - FOUNTAIN.x
   const dz = pos.z - FOUNTAIN.z
   const d = Math.hypot(dx, dz)
@@ -832,6 +941,22 @@ const morePanel = () => `
   <p>Vị trí: <b>${esc(LOCATION.name)}</b></p>
   <p>Nếu app không tự mở, bấm nút bên dưới.</p>
   <div class="row"><a class="primary" href="${esc(buildMoreUrl(LOCATION))}" target="_blank" rel="noopener">Mở ShopeeFood</a></div>`
+
+// ---------- nhạc nền ----------
+const soundBtn = $('sound-toggle')
+const renderSound = on => (soundBtn.textContent = on ? '🔊 Nhạc' : '🔇 Nhạc')
+audio.onChange(renderSound)
+renderSound(audio.isOn())
+soundBtn.addEventListener('click', () => audio.toggle())
+// trình duyệt chặn tự phát âm thanh: bật nhạc ở lần chạm / bấm phím đầu tiên
+const unlockAudio = e => {
+  if (e.target === soundBtn) return
+  audio.start()
+  window.removeEventListener('pointerdown', unlockAudio)
+  window.removeEventListener('keydown', unlockAudio)
+}
+window.addEventListener('pointerdown', unlockAudio)
+window.addEventListener('keydown', unlockAudio)
 
 // ---------- list ----------
 function teleportTo(stall) {
@@ -912,7 +1037,7 @@ function updateCats(dt, t, moving) {
     stalls.forEach(s => pushOut(s, pos, 0.3))
     pos.x = THREE.MathUtils.clamp(pos.x, -WALK_X - 0.5, WALK_X + 0.5)
     pos.z = THREE.MathUtils.clamp(pos.z, MIN_Z, MAX_Z)
-    avoidFountain(pos, 2.2)
+    avoidFountain(pos, FOUNTAIN_R - 0.2)
     cat.phase += (speed * dt * 3.2) / Math.max(cat.rig.scale, 0.55) // bé nhỏ bước nhanh hơn
     cat.rig.root.rotation.y = cat.facing
     cat.rig.animate(cat.phase, THREE.MathUtils.clamp(speed / 4, 0, 1), t)
@@ -952,6 +1077,10 @@ function tick(dt, render = true) {
   hero.rotation.y = facing
   heroRig.animate(walkPhase, moving ? Math.min(mag * boost, 1.5) / 1.1 : 0, t)
   updateCats(dt, t, moving)
+  castle.update(t)
+  snow.update(dt, t, camera)
+  sleigh.update(dt, t, hero.position)
+  for (const d of decorGroups) d.visible = Math.abs(d.position.z - hero.position.z) < 45
   $('boost').style.opacity = boost > 1.25 ? 1 : 0
 
   for (const s of stalls) {
@@ -1029,7 +1158,7 @@ window.addEventListener('resize', resize)
 resize()
 camera.position.copy(hero.position).add(CAMERA_OFFSET)
 
-window.__court = { renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, get viewShift() { return viewShift }, MORE_GATE_Z }
+window.__court = { castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, get viewShift() { return viewShift }, MORE_GATE_Z }
 
 fetch('data/shops.json')
   .then(res => {

@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { santaHat } from './noel.js'
+import { optimize } from './optimize.js'
 
 // Nhân vật nữ chibi: váy hồng nhạt hoặc xanh băng, tóc nâu dài uốn lượn, giày trắng.
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...opts })
@@ -136,6 +138,11 @@ export function createHero() {
       ),
     )
   }
+  // mũ ông già Noel
+  const hat = santaHat(1.45)
+  hat.position.set(0.02, 0.36, -0.02)
+  hat.rotation.set(-0.3, 0, 0.18)
+  head.add(hat)
   // nơ cài tóc
   const hairBow = new THREE.Group()
   hairBow.position.set(-0.33, 0.28, 0.16)
@@ -143,6 +150,8 @@ export function createHero() {
   add(hairBow, new THREE.ConeGeometry(0.1, 0.2, 8), dressTrim, { x: 0.1, rz: -Math.PI / 2 })
   add(hairBow, new THREE.SphereGeometry(0.05, 8, 8), white)
   head.add(hairBow)
+
+  optimize(root)
 
   function setDress(name) {
     const d = DRESSES[name] ?? DRESSES.pink

@@ -123,6 +123,8 @@ export async function fetchShopStatuses(deliveryIds, { timeoutMs = 60000 } = {})
             openTime: info.operating?.open_time?.slice(0, 5) ?? null,
             closeTime: info.operating?.close_time?.slice(0, 5) ?? null,
             restaurantStatus: info.restaurant_status ?? null,
+            // quán đang đóng: thời điểm mở lại (giờ Việt Nam, 'YYYY-MM-DD HH:mm')
+            closedUntil: !info.is_open && info.operating?.next_available_time ? info.operating.next_available_time.slice(0, 16) : null,
           })
         }
       }
