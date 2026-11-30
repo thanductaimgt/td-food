@@ -10,6 +10,7 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo) qua 
   - Có server: gọi `/api/status` (đọc thật từ ShopeeFood, cache 5 phút).
   - Không có server (GitHub Pages): ước tính theo giờ mở cửa lưu trong `shops.json` (theo giờ Việt Nam), quán không có giờ thì dùng trạng thái đã chụp.
 - **Điều khiển**: WASD / mũi tên / joystick; giữ phím lâu, Shift hoặc kéo joystick ra xa để chạy nhanh. Nút "Danh sách" (có ảnh quán, chấm mở/đóng) để nhảy tới quán. Đổi váy hồng / xanh băng.
+- **Joystick tuỳ chỉnh** (điện thoại): nút "Joystick" ở góc trên → kéo joystick tới chỗ thích, bấm "Xong"; vị trí được nhớ cho các lần sau ("Mặc định" để đặt lại).
 - **Menu quán**: lại gần quầy thì hiện bảng mờ; khung hình tự dịch lên để không che nhân vật. Nút **Chia sẻ** dùng menu chia sẻ của điện thoại (Web Share API), không hỗ trợ thì copy link.
 - **Cổng "XEM THÊM"** ở cuối phố: đi qua thì mở app ShopeeFood (`public/config.js`, vị trí hiện là Vincom Center Đồng Khởi; link chưa truyền được vị trí vì chưa biết tham số).
 

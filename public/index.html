@@ -52,7 +52,13 @@
     #joy::after { content: ""; position: absolute; inset: -22px; border-radius: 50%; border: 2px dashed rgba(255,122,89,.35); pointer-events: none; }
     #joy.sprint { border-color: var(--accent); background: rgba(255,122,89,.25); }
     #knob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,122,89,.95); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
-    @media (pointer: coarse) { #joy { display: block; } #panel { bottom: calc(150px + env(safe-area-inset-bottom)); } #hint { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+    #hud .btns .touch-only { display: none; }
+    #joy.editing { border-color: var(--accent); background: rgba(255,122,89,.2); animation: joypulse 1s ease-in-out infinite; cursor: grab; }
+    @keyframes joypulse { 50% { box-shadow: 0 0 0 10px rgba(255,122,89,.18); } }
+    #joy-bar { position: fixed; left: 50%; top: calc(112px + env(safe-area-inset-top)); transform: translateX(-50%); display: none; align-items: center; gap: 8px; background: rgba(14,18,44,.92); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; font-size: 13px; color: var(--text); z-index: 5; max-width: calc(100vw - 24px); }
+    #joy-bar button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+    #joy-bar button.primary { background: var(--accent); color: #1b0f0a; font-weight: 600; }
+    @media (pointer: coarse) { #hud .btns .touch-only { display: inline-block; } #joy { display: block; } #panel { bottom: calc(150px + env(safe-area-inset-bottom)); } #hint { bottom: calc(150px + env(safe-area-inset-bottom)); } }
   </style>
 </head>
 <body>
@@ -61,6 +67,7 @@
     <div id="title"><b>Chợ đêm ck iu mimi 😘</b><span id="sub">Đang tải quán...</span></div>
     <div class="btns">
       <button id="dress-toggle">Váy: hồng</button>
+      <button id="joy-edit" class="touch-only">Joystick</button>
       <button id="list-toggle" class="primary">Danh sách</button>
     </div>
   </div>
@@ -69,6 +76,7 @@
   <div id="panel"></div>
   <div id="list"><button id="list-close">Đóng ✕</button><div id="list-items"></div></div>
   <div id="bar"><div id="progress"></div></div>
+  <div id="joy-bar"><span>Kéo joystick tới chỗ bạn thích</span><button id="joy-reset">Mặc định</button><button id="joy-done" class="primary">Xong</button></div>
   <div id="joy"><div id="knob"></div></div>
   <script type="module" src="court.js"></script>
 </body>

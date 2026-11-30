@@ -649,13 +649,78 @@ function resetJoy() {
   joyEl.classList.remove('sprint')
   knob.style.transform = ''
 }
+// ---- tuỳ chỉnh vị trí joystick (lưu lại cho lần sau) ----
+const JOY_SIZE = 110
+let joyEditing = false
+let joyDrag = null
+
+function loadJoyPos() {
+  try {
+    const v = JSON.parse(localStorage.getItem('joyPos') || 'null')
+    return v && Number.isFinite(v.cx) && Number.isFinite(v.cy) ? v : null
+  } catch {
+    return null
+  }
+}
+function applyJoyPos() {
+  const pos = loadJoyPos()
+  if (!pos) {
+    joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''
+    return
+  }
+  const w = window.innerWidth
+  const h = window.innerHeight
+  const cx = THREE.MathUtils.clamp(pos.cx * w, JOY_SIZE / 2 + 8, w - JOY_SIZE / 2 - 8)
+  const cy = THREE.MathUtils.clamp(pos.cy * h, 130, h - JOY_SIZE / 2 - 8)
+  joyEl.style.left = `${cx - JOY_SIZE / 2}px`
+  joyEl.style.top = `${cy - JOY_SIZE / 2}px`
+  joyEl.style.bottom = 'auto'
+}
+function setJoyEditing(on) {
+  joyEditing = on
+  resetJoy()
+  joyEl.classList.toggle('editing', on)
+  $('joy-bar').style.display = on ? 'flex' : 'none'
+  $('joy-edit').textContent = on ? 'Xong' : 'Joystick'
+}
+$('joy-edit').addEventListener('click', () => setJoyEditing(!joyEditing))
+$('joy-done').addEventListener('click', () => setJoyEditing(false))
+$('joy-reset').addEventListener('click', () => {
+  localStorage.removeItem('joyPos')
+  applyJoyPos()
+})
+window.addEventListener('resize', applyJoyPos)
+applyJoyPos()
+
 joyEl.addEventListener('pointerdown', e => {
   joyEl.setPointerCapture(e.pointerId)
+  if (joyEditing) {
+    const r = joyEl.getBoundingClientRect()
+    joyDrag = { dx: e.clientX - (r.left + r.width / 2), dy: e.clientY - (r.top + r.height / 2) }
+    return
+  }
   setJoy(e)
 })
-joyEl.addEventListener('pointermove', e => joyEl.hasPointerCapture(e.pointerId) && setJoy(e))
-joyEl.addEventListener('pointerup', resetJoy)
-joyEl.addEventListener('pointercancel', resetJoy)
+joyEl.addEventListener('pointermove', e => {
+  if (!joyEl.hasPointerCapture(e.pointerId)) return
+  if (joyEditing) {
+    if (!joyDrag) return
+    const w = window.innerWidth
+    const h = window.innerHeight
+    const cx = THREE.MathUtils.clamp(e.clientX - joyDrag.dx, JOY_SIZE / 2 + 8, w - JOY_SIZE / 2 - 8)
+    const cy = THREE.MathUtils.clamp(e.clientY - joyDrag.dy, 130, h - JOY_SIZE / 2 - 8)
+    localStorage.setItem('joyPos', JSON.stringify({ cx: cx / w, cy: cy / h }))
+    applyJoyPos()
+    return
+  }
+  setJoy(e)
+})
+const joyUp = () => {
+  joyDrag = null
+  resetJoy()
+}
+joyEl.addEventListener('pointerup', joyUp)
+joyEl.addEventListener('pointercancel', joyUp)
 
 // ---------- collision & proximity ----------
 function toLocal(stall, pos) {
