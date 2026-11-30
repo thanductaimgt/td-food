@@ -913,7 +913,7 @@ function updateCats(dt, t, moving) {
     pos.x = THREE.MathUtils.clamp(pos.x, -WALK_X - 0.5, WALK_X + 0.5)
     pos.z = THREE.MathUtils.clamp(pos.z, MIN_Z, MAX_Z)
     avoidFountain(pos, 2.2)
-    cat.phase += speed * dt * 3.2
+    cat.phase += (speed * dt * 3.2) / Math.max(cat.rig.scale, 0.55) // bé nhỏ bước nhanh hơn
     cat.rig.root.rotation.y = cat.facing
     cat.rig.animate(cat.phase, THREE.MathUtils.clamp(speed / 4, 0, 1), t)
   }
@@ -1029,7 +1029,7 @@ window.addEventListener('resize', resize)
 resize()
 camera.position.copy(hero.position).add(CAMERA_OFFSET)
 
-window.__court = { tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, get viewShift() { return viewShift }, MORE_GATE_Z }
+window.__court = { renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, get viewShift() { return viewShift }, MORE_GATE_Z }
 
 fetch('data/shops.json')
   .then(res => {

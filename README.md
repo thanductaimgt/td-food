@@ -1,6 +1,6 @@
 # Chợ đêm ck iu mimi 😘
 
-Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo) qua 38 quán ShopeeFood theo thứ tự ưu tiên, lại gần quầy để xem thông tin, mở hoặc chia sẻ link quán.
+Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi tiu, Mái vàng, Mái đen, Mimi, Khoai tây, Mun) qua 38 quán ShopeeFood theo thứ tự ưu tiên, lại gần quầy để xem thông tin, mở hoặc chia sẻ link quán.
 
 ## Tính năng
 
