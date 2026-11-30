@@ -20,6 +20,7 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Điều khiển**: WASD / mũi tên / joystick; giữ phím lâu, Shift hoặc kéo joystick ra xa để chạy nhanh (tốc độ tăng gấp 3). Nút "Danh sách" (có ảnh quán, chấm mở/đóng) để nhảy tới quán. Đổi váy hồng / xanh băng.
 - **Joystick tuỳ chỉnh** (điện thoại): nút "Joystick" ở góc trên → kéo joystick tới chỗ thích, bấm "Xong"; vị trí được nhớ cho các lần sau ("Mặc định" để đặt lại).
 - **Menu quán**: lại gần quầy thì hiện bảng rất trong suốt để nhìn xuyên thấy nhân vật phía sau (camera không đổi góc). Nút **Chia sẻ** dùng menu chia sẻ của điện thoại (Web Share API), không hỗ trợ thì copy link.
+- **Bảng điều khiển ở Disneyland**: lại gần lâu đài thì hiện bảng trong suốt chứa Nhạc, Váy, Joystick, Random, Danh sách. Nút 🏰 Disneyland ở góc phải trên cùng đưa nhân vật về lâu đài (và mở bảng). Rẽ trái/phải thì camera nghiêng sang bên đó để nhìn quầy dễ hơn; đi lùi không đổi chiều góc nhìn.
 - **Random quán** (nút 🎲 Random): quay ngẫu nhiên trong tất cả quán, hoặc tick chọn một số quán (có nút Chọn tất cả / Bỏ chọn hết / Chỉ quán đang mở). Chọn xong bấm "Đi tới quán" để nhân vật chạy tới quầy. Lựa chọn được nhớ trên máy; dùng `crypto.getRandomValues` nên kết quả không thiên vị.
 - **Cổng "XEM THÊM"** ở cuối phố: đi qua thì mở app ShopeeFood (`public/config.js`, chỉ mở app bình thường, không truyền vị trí). Trên điện thoại chuyển trang trực tiếp, trên máy tính mở tab mới; luôn có nút "Mở ShopeeFood" dự phòng.
 

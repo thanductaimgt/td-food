@@ -35,6 +35,12 @@
     #panel .row { display: flex; gap: 8px; margin-top: 10px; }
     #panel a, #panel button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none; cursor: pointer; }
     #panel a.primary { background: var(--accent); color: #1b0f0a; font-weight: 600; }
+    #ctrl { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; background: rgba(14, 18, 44, .3); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); text-shadow: 0 1px 3px rgba(0,0,0,.9); touch-action: manipulation; border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; z-index: 3; }
+    #ctrl h2 { margin: 0 0 8px; font-size: 16px; color: var(--accent); }
+    #ctrl .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    #ctrl button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent); background: rgba(14,18,44,.35); color: var(--accent); cursor: pointer; }
+    #ctrl button.primary { background: var(--accent); color: #1b0f0a; font-weight: 600; }
+    #ctrl .touch-only { display: none; }
     #list { position: fixed; top: calc(64px + env(safe-area-inset-top)); right: 12px; width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: rgba(14, 18, 44, .92); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
     #list.open { display: block; }
     #list button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; font-size: 13px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
@@ -87,13 +93,12 @@
     #joy::after { content: ""; position: absolute; inset: -22px; border-radius: 50%; border: 2px dashed rgba(255,122,89,.35); pointer-events: none; }
     #joy.sprint { border-color: var(--accent); background: rgba(255,122,89,.25); }
     #knob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,122,89,.95); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
-    #hud .btns .touch-only { display: none; }
-    #joy.editing { border-color: var(--accent); background: rgba(255,122,89,.2); animation: joypulse 1s ease-in-out infinite; cursor: grab; }
+        #joy.editing { border-color: var(--accent); background: rgba(255,122,89,.2); animation: joypulse 1s ease-in-out infinite; cursor: grab; }
     @keyframes joypulse { 50% { box-shadow: 0 0 0 10px rgba(255,122,89,.18); } }
     #joy-bar { position: fixed; left: 50%; top: calc(112px + env(safe-area-inset-top)); transform: translateX(-50%); display: none; align-items: center; gap: 8px; background: rgba(14,18,44,.92); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; font-size: 13px; color: var(--text); z-index: 5; max-width: calc(100vw - 24px); }
     #joy-bar button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
     #joy-bar button.primary { background: var(--accent); color: #1b0f0a; font-weight: 600; }
-    @media (pointer: coarse) { #hud .btns .touch-only { display: inline-block; } #joy { display: block; } #panel { bottom: calc(150px + env(safe-area-inset-bottom)); } #hint { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+    @media (pointer: coarse) { #ctrl .touch-only { display: inline-block; } #joy { display: block; } #panel, #ctrl { bottom: calc(150px + env(safe-area-inset-bottom)); } #hint { bottom: calc(150px + env(safe-area-inset-bottom)); } }
   </style>
 </head>
 <body>
@@ -101,6 +106,15 @@
   <div id="hud">
     <div id="title"><b>Chợ đêm ck iu mimi 😘</b><span id="sub">Đang tải quán...</span></div>
     <div class="btns">
+      <button id="castle-go">🏰 Disneyland</button>
+    </div>
+  </div>
+  <div id="boost">⚡ chạy nhanh</div>
+  <div id="hint">Chạm bất kỳ để bật nhạc 🎄 · Bảng điều khiển ở Disneyland 🏰 · WASD / mũi tên / joystick · giữ lâu hoặc kéo joystick xa để chạy nhanh</div>
+  <div id="panel"></div>
+  <div id="ctrl">
+    <h2>🏰 Bảng điều khiển</h2>
+    <div class="grid">
       <button id="sound-toggle">🔇 Nhạc</button>
       <button id="dress-toggle">Váy: hồng</button>
       <button id="joy-edit" class="touch-only">Joystick</button>
@@ -108,9 +122,6 @@
       <button id="list-toggle" class="primary">Danh sách</button>
     </div>
   </div>
-  <div id="boost">⚡ chạy nhanh</div>
-  <div id="hint">Chạm bất kỳ để bật nhạc 🎄 · WASD / mũi tên / joystick · giữ lâu hoặc kéo joystick xa để chạy nhanh</div>
-  <div id="panel"></div>
   <div id="rand"></div>
   <div id="list"><button id="list-close">Đóng ✕</button><div id="list-items"></div></div>
   <div id="bar"><div id="progress"></div></div>

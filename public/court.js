@@ -1038,6 +1038,27 @@ function toggleList(open) {
   list.classList.toggle('open', open ?? !list.classList.contains('open'))
 }
 $('list-toggle').addEventListener('click', () => toggleList())
+
+// ---------- bảng điều khiển ở Disneyland ----------
+const CTRL_DIST = 7.5
+function goToCastle() {
+  hero.position.set(FOUNTAIN.x, 0, FOUNTAIN.z + 5.5)
+  facing = Math.PI // quay mặt vào lâu đài
+  formHeading = facing
+  cats.forEach((c, i) => c.rig.root.position.set(hero.position.x + CAT_OFFSETS[i][0] * 0.5, 0, hero.position.z + 1 + i * 0.2))
+  ck.rig.root.position.set(hero.position.x + 2.2, 0, hero.position.z + 1.2)
+  camera.position.copy(hero.position).add(CAMERA_OFFSET)
+  camYaw = 0
+  toggleList(false)
+}
+$('castle-go').addEventListener('click', goToCastle)
+let ctrlShown = false
+function updateCtrl(show) {
+  if (show === ctrlShown) return
+  ctrlShown = show
+  $('ctrl').style.display = show ? 'block' : 'none'
+  if (show) $('hint').style.opacity = 0
+}
 let picker = null
 $('list-close').addEventListener('click', () => toggleList(false))
 
@@ -1048,6 +1069,10 @@ let formHeading = 0
 let walkPhase = 0
 let holdTime = 0
 let boost = 1
+let camYaw = 0 // góc xoay camera quanh nhân vật: rẽ trái/phải thì nghiêng sang bên đó
+const CAM_YAW_MAX = 0.55
+const UP = new THREE.Vector3(0, 1, 0)
+const camTmp = new THREE.Vector3()
 let moreOpened = false
 const dir = new THREE.Vector3()
 const tmp = new THREE.Vector3()
@@ -1180,9 +1205,13 @@ function tick(dt, render = true) {
   updateBulbs(t)
   sky.update(dt, t, camera)
 
-  const desired = hero.position.clone().add(CAMERA_OFFSET)
+  // chỉ phụ thuộc phím trái/phải (theo thế giới) nên đi lùi không làm đảo chiều góc nhìn
+  const yawTarget = moving ? -THREE.MathUtils.clamp(dir.x, -1, 1) * CAM_YAW_MAX : 0
+  camYaw += (yawTarget - camYaw) * Math.min(1, dt * (moving ? 2.2 : 1.2))
+  const desired = hero.position.clone().add(camTmp.copy(CAMERA_OFFSET).applyAxisAngle(UP, camYaw))
   camera.position.lerp(desired, Math.min(1, dt * (4 + boost)))
-  camera.lookAt(hero.position.x, 2.2, hero.position.z - 9)
+  const aim = camTmp.set(0, 0, -9).applyAxisAngle(UP, camYaw)
+  camera.lookAt(hero.position.x + aim.x, 2.2, hero.position.z + aim.z)
   updateGates()
 
   // cổng "Xem thêm": đi qua thì mở ShopeeFood
@@ -1199,7 +1228,10 @@ function tick(dt, render = true) {
   }
 
   const near = nearestStall(hero.position)
+  const nearCastle = !joyEditing && Math.hypot(hero.position.x - FOUNTAIN.x, hero.position.z - FOUNTAIN.z) < CTRL_DIST
+  updateCtrl(nearCastle)
   if (hero.position.z < MORE_GATE_Z - 0.8) showPanel('more', morePanel)
+  else if (nearCastle) showPanel(null)
   else showPanel(near ? `shop-${near.shop.rank}` : null, near ? shopPanel(near) : null)
 
   $('progress').style.width = `${THREE.MathUtils.clamp((MAX_Z - hero.position.z) / (MAX_Z - MIN_Z), 0, 1) * 100}%`
