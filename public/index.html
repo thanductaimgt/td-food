@@ -2,109 +2,74 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#ee4d2d" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#070b22" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Chợ đêm mimi" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Food Court" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <title>Danh sách quán ưu tiên</title>
+  <title>Chợ đêm ck iu mimi 😘</title>
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
   <style>
-    :root { --accent: #ee4d2d; --bg: #f6f6f6; --card: #fff; --muted: #777; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: #222; }
-    header { background: var(--accent); color: #fff; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; }
-    header h1 { margin: 0 0 4px; font-size: 18px; }
-    header p { margin: 0; font-size: 13px; opacity: .9; }
-    main { max-width: 720px; margin: 0 auto; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
-    #install { display: none; background: #fff3e0; border: 1px solid #ffcc80; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
-    #install button { margin-left: 6px; font-size: 12px; padding: 2px 8px; }
-    .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
-    select, button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #ccc; background: #fff; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    #status { font-size: 13px; color: var(--muted); margin: 6px 0 12px; min-height: 18px; }
-    #status.warn { color: #b26a00; }
-    #status.error { color: #c00; }
-    .card { display: flex; gap: 12px; background: var(--card); border-radius: 10px; padding: 10px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-    .card img { width: 88px; height: 88px; border-radius: 8px; object-fit: cover; background: #eee; flex: none; }
-    .info { min-width: 0; flex: 1; }
-    .name { font-weight: 600; margin: 0 0 2px; }
-    .meta { font-size: 13px; color: var(--muted); margin: 2px 0; }
-    .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eee; margin-right: 4px; }
-    .open { color: #1a8f3c; } .closed { color: #c00; }
-    .actions { margin-top: 6px; display: flex; gap: 6px; }
-    .actions a, .actions button { font-size: 13px; text-decoration: none; color: inherit; }
-    .actions a { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); }
+    :root { --accent: #ff7a59; --glass: rgba(16, 20, 48, .72); --line: rgba(255,255,255,.14); --text: #eef1ff; --muted: #a9b2de; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #070b22; color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    #title { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 12px; font-size: 13px; color: var(--muted); min-width: 0; }
+    #title b { display: block; font-size: 15px; color: var(--accent); }
+    #hud .btns { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+    #hud .btns button, #hud .btns a { font: inherit; font-size: 12px; text-decoration: none; background: var(--glass); color: var(--text); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 10px; cursor: pointer; }
+    #hud .btns .primary { background: var(--accent); border-color: var(--accent); color: #1b0f0a; font-weight: 600; }
+    #boost { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(255,122,89,.92); color: #1b0f0a; font-weight: 700; font-size: 12px; padding: 4px 12px; border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+    #hint { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--glass); color: var(--text); font-size: 13px; padding: 6px 12px; border-radius: 14px; pointer-events: none; transition: opacity .4s; text-align: center; width: max-content; max-width: calc(100vw - 32px); }
+    #panel { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; background: rgba(14, 18, 44, .62); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
+    #panel h2 { margin: 0 0 4px; font-size: 16px; }
+    #panel p { margin: 4px 0; font-size: 13px; color: var(--muted); }
+    #panel .rank { color: var(--accent); }
+    #panel .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,.12); color: var(--text); }
+    #panel .chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+    #panel .chip.open { background: rgba(60, 190, 110, .25); color: #7dffb0; }
+    #panel .chip.closed { background: rgba(230, 60, 60, .28); color: #ff9a9a; }
+    #panel .row { display: flex; gap: 8px; margin-top: 10px; }
+    #panel a, #panel button { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none; cursor: pointer; }
+    #panel a.primary { background: var(--accent); color: #1b0f0a; font-weight: 600; }
+    #list { position: fixed; top: calc(64px + env(safe-area-inset-top)); right: 12px; width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: rgba(14, 18, 44, .92); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
+    #list.open { display: block; }
+    #list button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; font-size: 13px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+    #list button img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: rgba(255,255,255,.1); flex: none; }
+    #list button .t { min-width: 0; flex: 1; }
+    #list button small { display: block; color: var(--muted); font-size: 11px; }
+    #list .dot { width: 9px; height: 9px; border-radius: 50%; background: transparent; flex: none; }
+    #list .dot.on { background: #4cd98a; box-shadow: 0 0 6px #4cd98a; }
+    #list .dot.off { background: #ff5a5a; }
+    #list b { color: var(--accent); }
+    #list #list-close { position: sticky; top: 0; z-index: 1; justify-content: center; background: rgba(14,18,44,.98); color: var(--accent); font-weight: 600; }
+    #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.1); pointer-events: none; }
+    #progress { height: 100%; width: 0; background: var(--accent); }
+    #joy { position: fixed; left: calc(24px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.4); display: none; touch-action: none; }
+    #joy::after { content: ""; position: absolute; inset: -22px; border-radius: 50%; border: 2px dashed rgba(255,122,89,.35); pointer-events: none; }
+    #joy.sprint { border-color: var(--accent); background: rgba(255,122,89,.25); }
+    #knob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,122,89,.95); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+    @media (pointer: coarse) { #joy { display: block; } #panel { bottom: calc(150px + env(safe-area-inset-bottom)); } #hint { bottom: calc(150px + env(safe-area-inset-bottom)); } }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Danh sách quán ưu tiên</h1>
-    <p>Sắp theo thứ tự ưu tiên · dữ liệu ShopeeFood (demo)</p>
-  </header>
-  <main>
-    <p style="margin:0 0 10px"><a href="court.html" style="color:#ee4d2d;font-weight:600">Đi dạo phố ẩm thực 3D →</a></p>
-    <div id="install">Cài như app: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>. <button id="install-close">Đóng</button></div>
-    <div id="status"></div>
-    <div id="list"></div>
-  </main>
-  <script>
-    const $ = id => document.getElementById(id)
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-
-    function render(shops) {
-      $('list').innerHTML = shops.map(s => `
-        <div class="card">
-          <img src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
-          <div class="info">
-            <p class="name"><span style="color:var(--accent)">#${s.rank}</span> ${esc(s.name)}</p>
-            <p class="meta">${esc(s.address)}</p>
-            <p class="meta"><span class="tag">${esc(s.typeLabel)}</span></p>
-            <div class="actions">
-              <a href="${esc(s.url)}" target="_blank" rel="noopener">Mở trên ShopeeFood</a>
-              <button data-url="${esc(s.url)}">Copy link</button>
-            </div>
-          </div>
-        </div>`).join('')
-    }
-
-    async function load() {
-      $('list').innerHTML = ''
-      setStatus('Đang tải danh sách quán...')
-      try {
-        const res = await fetch('data/shops.json')
-        if (!res.ok) throw new Error('Không tải được dữ liệu quán')
-        const { shops } = await res.json()
-        render(shops)
-        setStatus(`${shops.length} quán, sắp theo thứ tự ưu tiên`)
-      } catch (error) {
-        setStatus(`Lỗi: ${error.message}`, 'error')
-      }
-    }
-
-    function setStatus(text, kind = '') {
-      $('status').textContent = text
-      $('status').className = kind
-    }
-
-    $('list').addEventListener('click', e => {
-      const url = e.target.dataset?.url
-      if (!url) return
-      navigator.clipboard?.writeText(url).then(() => { e.target.textContent = 'Đã copy' })
-    })
-
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
-    if (isIos && !standalone && !localStorage.getItem('hideInstallHint')) $('install').style.display = 'block'
-    $('install-close').addEventListener('click', () => {
-      localStorage.setItem('hideInstallHint', '1')
-      $('install').style.display = 'none'
-    })
-
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
-    load()
-  </script>
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div id="title"><b>Chợ đêm ck iu mimi 😘</b><span id="sub">Đang tải quán...</span></div>
+    <div class="btns">
+      <button id="dress-toggle">Váy: hồng</button>
+      <button id="list-toggle" class="primary">Danh sách</button>
+    </div>
+  </div>
+  <div id="boost">⚡ chạy nhanh</div>
+  <div id="hint">Đi bằng WASD / mũi tên / joystick · giữ lâu hoặc kéo joystick xa để chạy nhanh</div>
+  <div id="panel"></div>
+  <div id="list"><button id="list-close">Đóng ✕</button><div id="list-items"></div></div>
+  <div id="bar"><div id="progress"></div></div>
+  <div id="joy"><div id="knob"></div></div>
+  <script type="module" src="court.js"></script>
 </body>
 </html>

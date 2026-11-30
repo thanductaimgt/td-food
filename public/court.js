@@ -1,5 +1,10 @@
 import * as THREE from 'three'
 import { buildProp, TYPE_COLORS } from './props.js'
+import { createHero } from './character.js'
+import { createCat, CAT_STYLES } from './cats.js'
+import { LOCATION, buildMoreUrl } from './config.js'
+import { loadStatuses, describeSource } from './status.js'
+import { createSky } from './sky.js'
 
 const PAIR_SPACING = 6.2
 const STREET_X = 9.2 // khoảng cách từ tim đường tới tâm mỗi quầy
@@ -7,32 +12,55 @@ const STALL_TURN = 0.45 // xoay quầy nghiêng về phía người chơi để 
 const START_Z = -8
 const WALK_X = 6.1
 const SPEED = 6
-const FOUNTAIN = { x: 0, z: 4 }
+const BOOST_MAX = 1.9
+const BOOST_KEY_HOLD = 1.0 // giữ phím di chuyển quá số giây này thì chạy nhanh
+const BOOST_JOY = 1.35 // kéo joystick quá 1.35 lần bán kính thì chạy nhanh
+const MAX_Z = 16
+const FOUNTAIN = { x: 0, z: 8 }
+const SPAWN_Z = 12
+const START_GATE_Z = 2
+const MORE_GATE_Z = START_Z - Math.floor(37 / 2) * PAIR_SPACING - 9
+const MIN_Z = MORE_GATE_Z - 7
 const SIGN_LOAD_DIST = 55
 const VISIBLE_DIST = 75
 
 const $ = id => document.getElementById(id)
+// ảnh quán ở kích thước nhỏ hơn (CDN hỗ trợ đổi kích thước qua hậu tố trong URL)
+const imgUrl = (url, size) => url.replace(/@resize_ss\d+x\d+!@crop_w\d+_h\d+_cT$/, `@resize_ss${size}x${size}!@crop_w${size}_h${size}_cT`)
 const canvas = $('c')
 
 // ---------- scene ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+const IS_MOBILE = window.matchMedia('(pointer: coarse)').matches
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.5 : 2))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(0xbfe6ff)
-scene.fog = new THREE.Fog(0xbfe6ff, 40, 95)
+scene.background = new THREE.Color(0x070b22)
+scene.fog = new THREE.Fog(0x0a1030, 38, 100)
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200)
-const CAMERA_OFFSET = new THREE.Vector3(0, 10, 12)
+const CAMERA_OFFSET = new THREE.Vector3(0, 7.2, 11)
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.0))
-const sun = new THREE.DirectionalLight(0xffffff, 1.4)
+scene.add(new THREE.HemisphereLight(0x8696f0, 0x2a2438, 0.6))
+const fill = new THREE.DirectionalLight(0x7183c8, 0.4)
+fill.position.set(-10, 15, 30)
+scene.add(fill)
+const sun = new THREE.DirectionalLight(0xaebcff, 0.9) // ánh trăng
 sun.castShadow = true
-sun.shadow.mapSize.set(2048, 2048)
+sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048)
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 })
 scene.add(sun, sun.target)
+
+const sky = createSky(scene, renderer)
+const heroLight = new THREE.PointLight(0xffe2b8, 9, 9, 2)
+scene.add(heroLight)
+const lightPool = Array.from({ length: 6 }, () => {
+  const l = new THREE.PointLight(0xffc27a, 0, 15, 2)
+  scene.add(l)
+  return l
+})
 
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra })
 
@@ -49,7 +77,7 @@ function canvasTexture(w, h, draw) {
 const hex = n => '#' + n.toString(16).padStart(6, '0')
 
 // nền: cỏ + đường gạch dài
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), std(0x8bc34a, { roughness: 1 }))
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), std(0x4f7d52, { roughness: 1 }))
 grass.rotation.x = -Math.PI / 2
 grass.position.y = -0.02
 grass.receiveShadow = true
@@ -63,12 +91,12 @@ const tileTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillRect(w / 2, h / 2, w / 2, h / 2)
 })
 tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping
-const STREET_LEN = 150
+const STREET_LEN = MAX_Z - MIN_Z + 14
 const STREET_W = 2 * STREET_X + 7
 tileTex.repeat.set(STREET_W / 4, STREET_LEN / 4)
 const street = new THREE.Mesh(new THREE.PlaneGeometry(STREET_W, STREET_LEN), new THREE.MeshStandardMaterial({ map: tileTex, roughness: 1 }))
 street.rotation.x = -Math.PI / 2
-street.position.set(0, 0, 14 - STREET_LEN / 2)
+street.position.set(0, 0, MAX_Z + 4 - STREET_LEN / 2)
 street.receiveShadow = true
 scene.add(street)
 
@@ -76,44 +104,85 @@ scene.add(street)
 const fountain = new THREE.Group()
 const fBase = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 0.5, 32), std(0xcfd8dc))
 fBase.position.y = 0.25
-const fWater = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.52, 32), std(0x4fc3f7, { roughness: 0.2 }))
+const fWater = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.52, 32), std(0x4fc3f7, { roughness: 0.2, emissive: 0x1a78b8, emissiveIntensity: 0.7 }))
 fWater.position.y = 0.27
 const fCol = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.2, 16), std(0xcfd8dc))
 fCol.position.y = 1
-const fTop = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), std(0x81d4fa, { roughness: 0.2 }))
+const fTop = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), std(0x81d4fa, { roughness: 0.2, emissive: 0x3fa6e0, emissiveIntensity: 0.8 }))
 fTop.position.y = 1.7
 fountain.add(fBase, fWater, fCol, fTop)
 fountain.traverse(o => (o.castShadow = true))
 fountain.position.set(FOUNTAIN.x, 0, FOUNTAIN.z)
 scene.add(fountain)
 
-// cổng chào
-function buildGate() {
+// ---------- gates ----------
+const gates = [] // { z, mats }: mờ đi khi camera ở gần để không che tầm nhìn
+const gateBulbs = [] // vị trí đèn trang trí trên cổng (toạ độ thế giới)
+
+function buildGate({ z, half, height, title, subtitle, color, portal }) {
   const g = new THREE.Group()
+  const mats = []
+  const solid = () => {
+    const m = std(color, { transparent: true })
+    mats.push(m)
+    return m
+  }
   ;[-1, 1].forEach(s => {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1, 13, 1), std(0xee4d2d))
-    p.position.set(s * 12.5, 6.5, 0)
+    const p = new THREE.Mesh(new THREE.BoxGeometry(1, height, 1), solid())
+    p.position.set(s * half, height / 2, 0)
     g.add(p)
   })
-  const tex = canvasTexture(1024, 256, (c, w, h) => {
-    c.fillStyle = '#ee4d2d'
+  const beamW = half * 2 + 1.4
+  const beamH = 2.6
+  const cw = 1536
+  const ch = Math.round(cw * (beamH / beamW))
+  const tex = canvasTexture(cw, ch, (c, w, h) => {
+    c.fillStyle = hex(color)
     c.fillRect(0, 0, w, h)
+    c.strokeStyle = 'rgba(255,255,255,.6)'
+    c.lineWidth = 6
+    c.strokeRect(10, 10, w - 20, h - 20)
     c.fillStyle = '#fff'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = 'bold 110px system-ui, sans-serif'
-    c.fillText('PHỐ ẨM THỰC', w / 2, 100)
-    c.font = '48px system-ui, sans-serif'
-    c.fillText('đi xa dần = ưu tiên thấp dần', w / 2, 198)
+    c.font = `bold ${Math.round(h * 0.5)}px system-ui, sans-serif`
+    c.fillText(title, w / 2, h * 0.38)
+    c.font = `${Math.round(h * 0.22)}px system-ui, sans-serif`
+    c.fillText(subtitle, w / 2, h * 0.78)
   })
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(26, 2.2, 0.8), [std(0xee4d2d), std(0xee4d2d), std(0xee4d2d), std(0xee4d2d), new THREE.MeshBasicMaterial({ map: tex }), std(0xee4d2d)])
-  beam.position.set(0, 13.4, 0)
-  g.add(beam)
-  g.traverse(o => (o.castShadow = true))
-  g.position.z = -2
+  const face = new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+  mats.push(face)
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(beamW, beamH, 0.8), [solid(), solid(), solid(), solid(), face, solid()])
+  beam.position.set(0, height, 0)
+  g.add(beam) // không đổ bóng: bảng trong suốt khi camera ở gần
+  if (portal) {
+    const pm = new THREE.MeshBasicMaterial({ color: 0x7fdcff, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 - 1, height - 0.2), pm)
+    plane.position.set(0, (height - 0.2) / 2 + 0.1, 0)
+    g.add(plane)
+    g.userData.portal = pm
+  }
+  g.position.z = z
+  scene.add(g)
+  gates.push({ z, mats })
+  const step = half > 10 ? 1 : 0.7
+  for (let x = -half + 0.4; x <= half - 0.3; x += step) gateBulbs.push({ x, y: height - beamH / 2 - 0.15, z: z + 0.5 })
   return g
 }
-scene.add(buildGate())
+
+buildGate({ z: START_GATE_Z, half: 12.5, height: 5.2, title: 'CHỢ ĐÊM CK IU MIMI 😘', subtitle: 'đi xa dần = ưu tiên thấp dần', color: 0xee4d2d })
+const moreGate = buildGate({ z: MORE_GATE_Z, half: 6.8, height: 5.2, title: 'XEM THÊM  →', subtitle: 'đi qua cổng để mở ShopeeFood', color: 0x1e88e5, portal: true })
+
+function updateGates() {
+  for (const gate of gates) {
+    const d = camera.position.z - gate.z
+    const o = d > -3 && d < 18 ? THREE.MathUtils.clamp((d - 9) / 8, 0, 1) : 1
+    for (const m of gate.mats) {
+      m.opacity = o
+      m.visible = o > 0.02
+    }
+  }
+}
 
 // ---------- stalls ----------
 const stalls = []
@@ -137,30 +206,83 @@ function wrapText(g, text, x, y, maxWidth, lineHeight, maxLines) {
   lines.forEach((l, i) => g.fillText(l, x, y + i * lineHeight))
 }
 
+const lighten = (c, k = 0.45) => '#' + new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHexString()
+
+function drawSign(g, w, h, shop, color, img) {
+  g.clearRect(0, 0, w, h)
+  g.fillStyle = hex(color)
+  g.fillRect(0, 0, w, h)
+  g.fillStyle = '#fffaf0'
+  g.beginPath()
+  g.roundRect(14, 14, w - 28, h - 28, 28)
+  g.fill()
+  // viền neon phát sáng
+  g.save()
+  g.strokeStyle = lighten(color, 0.55)
+  g.shadowColor = lighten(color, 0.3)
+  g.shadowBlur = 22
+  g.lineWidth = 8
+  g.beginPath()
+  g.roundRect(10, 10, w - 20, h - 20, 30)
+  g.stroke()
+  g.stroke()
+  g.restore()
+  // ảnh quán (hình vuông bo góc)
+  const px = 30, py = 30, ps = 180
+  g.save()
+  g.beginPath()
+  g.roundRect(px, py, ps, ps, 22)
+  g.clip()
+  if (img) g.drawImage(img, px, py, ps, ps)
+  else {
+    g.fillStyle = hex(color)
+    g.globalAlpha = 0.35
+    g.fillRect(px, py, ps, ps)
+  }
+  g.restore()
+  // số thứ tự ưu tiên
+  g.fillStyle = hex(color)
+  g.beginPath()
+  g.arc(px + 12, py + 12, 34, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = '#fff'
+  g.lineWidth = 4
+  g.stroke()
+  g.fillStyle = '#fff'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = `bold ${shop.rank > 99 ? 24 : 28}px system-ui, sans-serif`
+  g.fillText(`#${shop.rank}`, px + 12, py + 14)
+  // tên + loại món
+  g.textAlign = 'left'
+  g.fillStyle = '#3b2a20'
+  g.font = 'bold 50px system-ui, sans-serif'
+  wrapText(g, shop.name.split(' - ')[0], 238, 92, 490, 56, 2)
+  g.fillStyle = '#8a6d5a'
+  g.font = '34px system-ui, sans-serif'
+  g.fillText(shop.typeLabel, 238, 196)
+}
+
 function signTexture(shop, color) {
-  return canvasTexture(768, 240, (g, w, h) => {
-    g.fillStyle = hex(color)
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = '#fffaf0'
-    g.beginPath()
-    g.roundRect(14, 14, w - 28, h - 28, 28)
-    g.fill()
-    g.fillStyle = hex(color)
-    g.beginPath()
-    g.arc(78, h / 2, 48, 0, Math.PI * 2)
-    g.fill()
-    g.fillStyle = '#fff'
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.font = `bold ${shop.rank > 99 ? 36 : 44}px system-ui, sans-serif`
-    g.fillText(`#${shop.rank}`, 78, h / 2 + 2)
-    g.fillStyle = '#3b2a20'
-    g.font = 'bold 54px system-ui, sans-serif'
-    wrapText(g, shop.name.split(' - ')[0], 440, 92, 600, 58, 2)
-    g.fillStyle = '#8a6d5a'
-    g.font = '36px system-ui, sans-serif'
-    g.fillText(shop.typeLabel, 440, 200)
-  })
+  const c = document.createElement('canvas')
+  c.width = 768
+  c.height = 240
+  const g = c.getContext('2d')
+  drawSign(g, 768, 240, shop, color, null)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  if (shop.image) {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.referrerPolicy = 'no-referrer'
+    img.onload = () => {
+      drawSign(g, 768, 240, shop, color, img)
+      tex.needsUpdate = true
+    }
+    img.src = imgUrl(shop.image, 200)
+  }
+  return tex
 }
 
 function awningTexture(c1, c2) {
@@ -172,8 +294,59 @@ function awningTexture(c1, c2) {
   })
 }
 
+let _haloTex = null
+function haloTexture() {
+  if (!_haloTex) {
+    _haloTex = canvasTexture(128, 64, (g, w, h) => {
+      const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+      grad.addColorStop(0, 'rgba(255,255,255,0.95)')
+      grad.addColorStop(0.45, 'rgba(255,255,255,0.45)')
+      grad.addColorStop(1, 'rgba(255,255,255,0)')
+      g.fillStyle = grad
+      g.fillRect(0, 0, w, h)
+    })
+  }
+  return _haloTex
+}
+
+// bảng "ĐÓNG CỬA" treo trước quầy
+function closedSign(openTime) {
+  const pivot = new THREE.Group()
+  pivot.position.set(0, 2.3, 2.62)
+  pivot.scale.setScalar(1.25)
+  const tex = canvasTexture(512, 256, (g, w, h) => {
+    g.fillStyle = '#b71c1c'
+    g.fillRect(0, 0, w, h)
+    g.strokeStyle = '#fff'
+    g.lineWidth = 8
+    g.setLineDash([22, 14])
+    g.strokeRect(14, 14, w - 28, h - 28)
+    g.setLineDash([])
+    g.fillStyle = '#fff'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.font = 'bold 92px system-ui, sans-serif'
+    g.fillText('ĐÓNG CỬA', w / 2, openTime ? 100 : 128)
+    if (openTime) {
+      g.font = '48px system-ui, sans-serif'
+      g.fillText(`Mở lại ${openTime}`, w / 2, 192)
+    }
+  })
+  const m = new THREE.MeshBasicMaterial({ map: tex })
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.95, 0.06), m)
+  board.position.y = -0.6
+  board.castShadow = true
+  const stringMat = std(0x5d4037)
+  ;[-0.7, 0.7].forEach(x => {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 6), stringMat)
+    s.position.set(x, -0.12, 0)
+    pivot.add(s)
+  })
+  pivot.add(board)
+  return pivot
+}
+
 function buildStall(shop) {
-  const i = shop.rank - 1
   const jolli = shop.brand === 'jollibee'
   const color = jolli ? 0xe3151d : TYPE_COLORS[shop.type] ?? 0x888888
   const accent = jolli ? 0xffc400 : 0xffffff
@@ -190,7 +363,7 @@ function buildStall(shop) {
   awning.rotation.x = 0.28
 
   // bảng tên: texture tạo khi lại gần để tiết kiệm bộ nhớ
-  const signMats = [0, 1, 2, 3, 4, 5].map(k => (k === 4 ? new THREE.MeshBasicMaterial({ color: color }) : std(color)))
+  const signMats = [0, 1, 2, 3, 4, 5].map(k => (k === 4 ? new THREE.MeshBasicMaterial({ color }) : std(color)))
   const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.3, 0.2), signMats)
   sign.position.set(0, 3.55, 0.2)
 
@@ -202,56 +375,237 @@ function buildStall(shop) {
   mini.scale.setScalar(0.5)
   mini.position.set(1.4, 1.15, 1.75)
 
-  group.add(body, counter, counterFront, awning, sign, prop, mini)
+  // quầng sáng sau bảng hiệu (như biển đèn ban đêm)
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(7, 3.4),
+    new THREE.MeshBasicMaterial({ map: haloTexture(), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
+  )
+  halo.position.set(0, 3.55, 0.04)
+
+  group.add(body, counter, counterFront, awning, sign, halo, prop, mini)
   ;[body, counter, counterFront, awning, sign].forEach(o => {
     o.castShadow = true
     o.receiveShadow = true
   })
 
+  const i = shop.rank - 1
   const left = i % 2 === 0
   const pair = Math.floor(i / 2)
   group.position.set(left ? -STREET_X : STREET_X, 0, START_Z - pair * PAIR_SPACING)
   group.rotation.y = left ? Math.PI / 2 - STALL_TURN : -Math.PI / 2 + STALL_TURN
   scene.add(group)
-  stalls.push({ shop, group, color, sign, signLoaded: false })
+  stalls.push({ shop, group, color, sign, halo, signLoaded: false, status: null, closed: null })
 }
 
 function loadSign(stall) {
   stall.signLoaded = true
   stall.sign.material[4] = new THREE.MeshBasicMaterial({ map: signTexture(stall.shop, stall.color) })
+  dimSign(stall)
 }
 
-// ---------- character ----------
-const hero = new THREE.Group()
-const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.5, 6, 16), std(0xff7043))
-bodyMesh.position.y = 0.78
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 24, 18), std(0xffd9b3))
-head.position.y = 1.55
-const hair = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), std(0x4e342e))
-hair.position.y = 1.6
-const eyeGeo = new THREE.SphereGeometry(0.06, 8, 8)
-const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 })
-const eyeL = new THREE.Mesh(eyeGeo, eyeMat)
-const eyeR = new THREE.Mesh(eyeGeo, eyeMat)
-eyeL.position.set(-0.14, 1.58, 0.36)
-eyeR.position.set(0.14, 1.58, 0.36)
-const cheekGeo = new THREE.SphereGeometry(0.06, 8, 8)
-const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff8a80 })
-const cheekL = new THREE.Mesh(cheekGeo, cheekMat)
-const cheekR = new THREE.Mesh(cheekGeo, cheekMat)
-cheekL.position.set(-0.25, 1.46, 0.31)
-cheekR.position.set(0.25, 1.46, 0.31)
-const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.25), std(0x42a5f5))
-pack.position.set(0, 0.85, -0.38)
-const footGeo = new THREE.SphereGeometry(0.14, 12, 8)
-const footL = new THREE.Mesh(footGeo, std(0x4e342e))
-const footR = new THREE.Mesh(footGeo, std(0x4e342e))
-footL.position.set(-0.17, 0.14, 0)
-footR.position.set(0.17, 0.14, 0)
-hero.add(bodyMesh, head, hair, eyeL, eyeR, cheekL, cheekR, pack, footL, footR)
-hero.traverse(o => (o.castShadow = true))
-hero.position.set(0, 0, 10)
+// quán đóng cửa: bảng tên tối đi (đèn không bật)
+function dimSign(stall) {
+  stall.sign.material[4].color.setScalar(stall.closed ? 0.16 : 1.1)
+  stall.halo.visible = !stall.closed
+}
+
+// áp trạng thái mở cửa: quán đóng thì treo bảng đóng cửa
+function applyStatuses(map, info) {
+  statusInfo = info
+  for (const stall of stalls) {
+    const st = map.get(stall.shop.rank) ?? null
+    stall.status = st
+    const wantClosed = st && !st.isOpen
+    if (wantClosed && !stall.closed) {
+      stall.closed = closedSign(st.openTime)
+      stall.group.add(stall.closed)
+    } else if (!wantClosed && stall.closed) {
+      stall.group.remove(stall.closed)
+      stall.closed = null
+    } else if (wantClosed && stall.closed && stall.closed.userData.openTime !== st.openTime) {
+      stall.group.remove(stall.closed)
+      stall.closed = closedSign(st.openTime)
+      stall.group.add(stall.closed)
+    }
+    if (stall.closed) stall.closed.userData.openTime = st.openTime
+    dimSign(stall)
+  }
+  stalls.forEach(st => {
+    const dot = document.querySelector(`[data-dot="${st.shop.rank}"]`)
+    if (dot) dot.className = `dot ${st.status ? (st.status.isOpen ? 'on' : 'off') : ''}`
+  })
+  activeKey = null // vẽ lại panel nếu đang mở
+  renderSub()
+}
+
+let statusInfo = null
+let shopCount = 0
+function renderSub() {
+  const known = stalls.filter(s => s.status)
+  const closed = known.filter(s => !s.status.isOpen).length
+  const base = `${shopCount} quán`
+  $('sub').textContent = statusInfo && known.length ? `${base} · ${known.length - closed} mở, ${closed} đóng · ${describeSource(statusInfo)}` : base
+}
+
+// ---------- đèn trang trí nhấp nháy ----------
+const STALL_BULBS = (() => {
+  const pts = []
+  for (let i = 0; i < 7; i++) pts.push([-2.3 + (i * 4.6) / 6, 2.24, 2.5]) // mép mái hiên
+  for (let i = 0; i < 9; i++) {
+    const x = -2.0 + i * 0.5
+    pts.push([x, 4.25, 0.33], [x, 2.88, 0.33]) // viền trên và dưới bảng tên
+  }
+  ;[-1, 1].forEach(sx => [-0.28, 0.28].forEach(dy => pts.push([sx * 2.1, 3.55 + dy, 0.33])))
+  return pts
+})()
+const CLOSED_LAMPS = [[-1.3, 1.2, 2.75], [1.3, 1.2, 2.75], [-1.3, 2.15, 2.75], [1.3, 2.15, 2.75]] // 4 đèn đỏ quanh bảng đóng cửa
+
+const WARM = new THREE.Color(0xfff0c4)
+const PINK = new THREE.Color(0xff8fc8)
+const CYAN = new THREE.Color(0x7fe0ff)
+const RED = new THREE.Color(0xff3535)
+let bulbs = []
+let bulbMesh = null
+let glowColors = null
+let glowAttr = null
+
+function glowSprite() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(255,255,255,1)')
+  grad.addColorStop(0.3, 'rgba(255,255,255,0.35)')
+  grad.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 64, 64)
+  return new THREE.CanvasTexture(c)
+}
+
+function initBulbs() {
+  bulbs = []
+  const v = new THREE.Vector3()
+  for (const stall of stalls) {
+    stall.group.updateMatrixWorld(true)
+    const light = new THREE.Color(stall.color).lerp(new THREE.Color(0xffffff), 0.3)
+    stall.palette = [WARM, light, PINK, CYAN]
+    STALL_BULBS.forEach((p, i) => bulbs.push({ pos: stall.group.localToWorld(v.set(...p)).clone(), owner: stall, i, kind: 'bulb' }))
+    CLOSED_LAMPS.forEach((p, i) => bulbs.push({ pos: stall.group.localToWorld(v.set(...p)).clone(), owner: stall, i, kind: 'lamp' }))
+  }
+  gateBulbs.forEach((p, i) => bulbs.push({ pos: new THREE.Vector3(p.x, p.y, p.z), owner: null, i, kind: 'gate' }))
+
+  const n = bulbs.length
+  bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), n)
+  bulbMesh.frustumCulled = false
+  const m = new THREE.Matrix4()
+  bulbs.forEach((b, k) => bulbMesh.setMatrixAt(k, m.setPosition(b.pos)))
+  bulbMesh.setColorAt(0, new THREE.Color(0))
+  scene.add(bulbMesh)
+
+  const geo = new THREE.BufferGeometry()
+  const positions = new Float32Array(n * 3)
+  bulbs.forEach((b, k) => b.pos.toArray(positions, k * 3))
+  glowColors = new Float32Array(n * 3)
+  glowAttr = new THREE.BufferAttribute(glowColors, 3)
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geo.setAttribute('color', glowAttr)
+  const glow = new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({ size: 1.0, map: glowSprite(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }),
+  )
+  glow.frustumCulled = false
+  scene.add(glow)
+}
+
+const _c = new THREE.Color()
+function bulbColor(b, t, out) {
+  const owner = b.owner
+  if (b.kind === 'gate') {
+    const on = (Math.floor(t * 4) + b.i) % 3 === 0
+    return out.setHSL((b.i * 0.07 + t * 0.1) % 1, 0.9, 0.6).multiplyScalar(on ? 1 : 0.18)
+  }
+  if (owner.closed) {
+    // quán đóng cửa: tắt hết đèn, chỉ giữ 4 đèn đỏ quanh bảng đóng cửa
+    if (b.kind === 'lamp') return out.copy(RED).multiplyScalar(0.85 + 0.15 * Math.sin(t * 2 + b.i))
+    return out.setScalar(0)
+  }
+  if (b.kind === 'lamp') return out.setScalar(0)
+  const pal = owner.palette
+  const i = b.i
+  switch (owner.shop.rank % 4) {
+    case 0: // đèn chạy
+      return out.copy(pal[i % 2 ? 1 : 0]).multiplyScalar((((Math.floor(t * 5) - i) % 4) + 4) % 4 < 2 ? 1 : 0.14)
+    case 1: // đổi màu xen kẽ
+      return out.copy((i + Math.floor(t * 2)) % 2 ? pal[1] : pal[0])
+    case 2: // nhấp nháy lấp lánh
+      return out.copy(i % 3 ? pal[0] : pal[2]).multiplyScalar(0.3 + 0.7 * Math.max(0, Math.sin(t * (2 + (i % 5) * 0.7) + i * 1.7)))
+    default: // sóng sáng
+      return out.copy(pal[(i + Math.floor(t)) % 4]).multiplyScalar(0.5 + 0.5 * Math.sin(t * 3 - i * 0.5))
+  }
+}
+
+function updateBulbs(t) {
+  if (!bulbMesh) return
+  const arr = bulbMesh.instanceColor.array
+  for (let k = 0; k < bulbs.length; k++) {
+    bulbColor(bulbs[k], t, _c)
+    glowColors[k * 3] = _c.r
+    glowColors[k * 3 + 1] = _c.g
+    glowColors[k * 3 + 2] = _c.b
+    arr[k * 3] = Math.max(_c.r, 0.2) // bóng tắt vẫn thấy mờ mờ, không đen
+    arr[k * 3 + 1] = Math.max(_c.g, 0.2)
+    arr[k * 3 + 2] = Math.max(_c.b, 0.22)
+  }
+  bulbMesh.instanceColor.needsUpdate = true
+  glowAttr.needsUpdate = true
+}
+
+// vài đèn thật gán cho các quầy đang mở gần nhân vật nhất
+const _lp = new THREE.Vector3()
+function updateLightPool() {
+  const cands = stalls
+    .filter(s => !s.closed && Math.abs(s.group.position.z - hero.position.z) < 22)
+    .map(s => ({ s, d: s.group.position.distanceToSquared(hero.position) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, lightPool.length)
+  lightPool.forEach((light, i) => {
+    const c = cands[i]
+    if (!c) {
+      light.intensity = 0
+      return
+    }
+    c.s.group.localToWorld(_lp.set(0, 2.0, 2.4))
+    light.position.copy(_lp)
+    light.color.set(c.s.palette?.[1] ?? 0xffc27a).lerp(WARM, 0.6)
+    light.intensity = 26
+  })
+}
+
+// ---------- character & cats ----------
+const heroRig = createHero()
+const hero = heroRig.root
+hero.position.set(0, 0, SPAWN_Z)
 scene.add(hero)
+
+let dressName = localStorage.getItem('dress') === 'ice' ? 'ice' : 'pink'
+function applyDress() {
+  heroRig.setDress(dressName)
+  $('dress-toggle').textContent = dressName === 'pink' ? 'Váy: hồng' : 'Váy: xanh băng'
+}
+$('dress-toggle').addEventListener('click', () => {
+  dressName = dressName === 'pink' ? 'ice' : 'pink'
+  localStorage.setItem('dress', dressName)
+  applyDress()
+})
+applyDress()
+
+const CAT_OFFSETS = [[-1.0, -1.7], [1.0, -1.8], [-1.9, -3.0], [1.9, -3.2], [-0.6, -4.0], [0.8, -4.3]]
+const cats = CAT_STYLES.map((style, i) => {
+  const rig = createCat(style)
+  rig.root.position.set(CAT_OFFSETS[i][0], 0, SPAWN_Z + CAT_OFFSETS[i][1])
+  scene.add(rig.root)
+  return { rig, offset: CAT_OFFSETS[i], phase: i * 1.3, facing: 0 }
+})
 
 // ---------- input ----------
 const keys = new Set()
@@ -262,11 +616,15 @@ window.addEventListener('keydown', e => {
     keys.add(k)
     e.preventDefault()
   }
+  if (e.key === 'Shift') keys.add('shift')
 })
-window.addEventListener('keyup', e => keys.delete(KEYMAP[e.key.toLowerCase()]))
+window.addEventListener('keyup', e => {
+  keys.delete(KEYMAP[e.key.toLowerCase()])
+  if (e.key === 'Shift') keys.delete('shift')
+})
 window.addEventListener('blur', () => keys.clear())
 
-const joy = { x: 0, y: 0 }
+const joy = { x: 0, y: 0, sprint: false }
 const joyEl = $('joy')
 const knob = $('knob')
 const JOY_MAX = 40
@@ -274,17 +632,21 @@ function setJoy(e) {
   const r = joyEl.getBoundingClientRect()
   let dx = e.clientX - (r.left + r.width / 2)
   let dy = e.clientY - (r.top + r.height / 2)
-  const len = Math.hypot(dx, dy)
-  if (len > JOY_MAX) {
-    dx = (dx / len) * JOY_MAX
-    dy = (dy / len) * JOY_MAX
+  const raw = Math.hypot(dx, dy) / JOY_MAX
+  if (raw > 1) {
+    dx /= raw
+    dy /= raw
   }
   knob.style.transform = `translate(${dx}px, ${dy}px)`
   joy.x = dx / JOY_MAX
   joy.y = dy / JOY_MAX
+  joy.sprint = raw >= BOOST_JOY
+  joyEl.classList.toggle('sprint', joy.sprint)
 }
 function resetJoy() {
   joy.x = joy.y = 0
+  joy.sprint = false
+  joyEl.classList.remove('sprint')
   knob.style.transform = ''
 }
 joyEl.addEventListener('pointerdown', e => {
@@ -303,8 +665,8 @@ function toLocal(stall, pos) {
   return { x: dx * Math.cos(a) + dz * Math.sin(a), z: -dx * Math.sin(a) + dz * Math.cos(a), a }
 }
 
-function pushOut(stall, pos) {
-  const r = 0.4
+function pushOut(stall, pos, r = 0.4) {
+  if (Math.abs(stall.group.position.z - pos.z) > 6) return
   const l = toLocal(stall, pos)
   const penX = 2.5 + r - Math.abs(l.x)
   const penZ = Math.min(l.z + 1.4 + r, 2.4 + r - l.z)
@@ -334,43 +696,99 @@ function nearestStall(pos) {
   return best
 }
 
-// ---------- panel & list ----------
-let activeShop = null
+function avoidFountain(pos, r = 2.5) {
+  const dx = pos.x - FOUNTAIN.x
+  const dz = pos.z - FOUNTAIN.z
+  const d = Math.hypot(dx, dz)
+  if (d < r) {
+    pos.x = FOUNTAIN.x + (dx / Math.max(d, 0.001)) * r
+    pos.z = FOUNTAIN.z + (dz / Math.max(d, 0.001)) * r
+  }
+}
+
+// ---------- panel ----------
+let activeKey = null
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-function showPanel(shop) {
+
+function statusChip(st) {
+  if (!st) return ''
+  if (st.isOpen) return `<span class="chip open">Đang mở${st.closeTime ? ` · đóng lúc ${esc(st.closeTime)}` : ''}</span>`
+  return `<span class="chip closed">Đóng cửa${st.openTime ? ` · mở lại ${esc(st.openTime)}` : ''}</span>`
+}
+
+// Chia sẻ link ShopeeFood sang app khác (Zalo, Messenger, Messages...); không hỗ trợ thì copy link
+async function shareLink(btn) {
+  const { url, title } = btn.dataset
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: `${title} - ShopeeFood`, url })
+      return
+    } catch (error) {
+      if (error?.name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    btn.textContent = 'Đã copy link'
+  } catch {
+    window.prompt('Copy link này để chia sẻ:', url)
+  }
+}
+
+function showPanel(key, render) {
   const panel = $('panel')
-  if (activeShop === shop) return
-  activeShop = shop
-  if (!shop) {
+  if (activeKey === key) return
+  activeKey = key
+  if (!key) {
     panel.style.display = 'none'
     return
   }
-  panel.innerHTML = `
-    <h2><span class="rank">#${shop.rank}</span> ${esc(shop.name)}</h2>
-    <p>${esc(shop.address)}</p>
-    <p><span class="tag">${esc(shop.typeLabel)}</span></p>
-    <div class="row">
-      <a class="primary" href="${esc(shop.url)}" target="_blank" rel="noopener">Mở trên ShopeeFood</a>
-      <button id="copy">Copy link</button>
-    </div>`
+  panel.innerHTML = render()
   panel.style.display = 'block'
-  $('copy').onclick = e => navigator.clipboard?.writeText(shop.url).then(() => (e.target.textContent = 'Đã copy'))
   $('hint').style.opacity = 0
+  const share = $('share')
+  if (share) share.onclick = () => shareLink(share)
 }
 
+const shopPanel = stall => () => {
+  const shop = stall.shop
+  return `
+    <h2><span class="rank">#${shop.rank}</span> ${esc(shop.name)}</h2>
+    <p>${esc(shop.address)}</p>
+    <p><span class="tag">${esc(shop.typeLabel)}</span> ${statusChip(stall.status)}</p>
+    <div class="row">
+      <a class="primary" href="${esc(shop.url)}" target="_blank" rel="noopener">Mở trên ShopeeFood</a>
+      <button id="share" data-url="${esc(shop.url)}" data-title="${esc(shop.name)}">Chia sẻ</button>
+    </div>`
+}
+
+const morePanel = () => `
+  <h2>Xem thêm quán trên ShopeeFood</h2>
+  <p>Vị trí: <b>${esc(LOCATION.name)}</b></p>
+  <p>Nếu app không tự mở, bấm nút bên dưới.</p>
+  <div class="row"><a class="primary" href="${esc(buildMoreUrl(LOCATION))}" target="_blank" rel="noopener">Mở ShopeeFood</a></div>`
+
+// ---------- list ----------
 function teleportTo(stall) {
   const g = stall.group
   const a = g.rotation.y
   const lz = 4.2
   hero.position.set(g.position.x + lz * Math.sin(a), 0, g.position.z + lz * Math.cos(a))
   facing = a + Math.PI // quay mặt vào quầy
+  formHeading = facing
+  cats.forEach((c, i) => c.rig.root.position.set(hero.position.x + CAT_OFFSETS[i][0] * 0.5, 0, hero.position.z - 1 - i * 0.2))
   camera.position.copy(hero.position).add(CAMERA_OFFSET)
   $('list').classList.remove('open')
 }
 
 function buildList(shops) {
   $('list-items').innerHTML = shops
-    .map(s => `<button data-rank="${s.rank}"><b>#${s.rank}</b> ${esc(s.name.split(' - ')[0])}<small>${esc(s.typeLabel)}</small></button>`)
+    .map(
+      s => `<button data-rank="${s.rank}">
+        <img src="${esc(s.image ? imgUrl(s.image, 120) : '')}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+        <span class="t"><span><b>#${s.rank}</b> ${esc(s.name.split(' - ')[0])}</span><small>${esc(s.typeLabel)}</small></span>
+        <i class="dot" data-dot="${s.rank}"></i></button>`,
+    )
     .join('')
 }
 $('list-items').addEventListener('click', e => {
@@ -378,68 +796,159 @@ $('list-items').addEventListener('click', e => {
   const stall = btn && stalls[Number(btn.dataset.rank) - 1]
   if (stall) teleportTo(stall)
 })
-$('list-toggle').addEventListener('click', () => $('list').classList.toggle('open'))
+// danh sách luôn nằm dưới thanh nút (thanh nút có thể xuống dòng trên màn hình hẹp)
+function toggleList(open) {
+  const list = $('list')
+  const top = Math.round($('hud').getBoundingClientRect().bottom + 4)
+  list.style.top = `${top}px`
+  list.style.maxHeight = `${Math.max(160, window.innerHeight - top - 90)}px`
+  list.classList.toggle('open', open ?? !list.classList.contains('open'))
+}
+$('list-toggle').addEventListener('click', () => toggleList())
+$('list-close').addEventListener('click', () => toggleList(false))
 
 // ---------- loop ----------
 const clock = new THREE.Clock()
 let facing = 0
+let formHeading = 0
 let walkPhase = 0
+let holdTime = 0
+let boost = 1
+let moreOpened = false
+let viewShift = 0
 const dir = new THREE.Vector3()
-const minZ = START_Z - Math.floor(37 / 2) * PAIR_SPACING - 6
+const tmp = new THREE.Vector3()
 
-function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05)
+function updateCats(dt, t, moving) {
+  const maxSpeed = SPEED * boost * 1.35 + 3
+  const fx = Math.sin(formHeading)
+  const fz = Math.cos(formHeading)
+  for (const cat of cats) {
+    const pos = cat.rig.root.position
+    const tx = hero.position.x + fx * cat.offset[1] + fz * cat.offset[0]
+    const tz = hero.position.z + fz * cat.offset[1] - fx * cat.offset[0]
+    const dx = tx - pos.x
+    const dz = tz - pos.z
+    const dist = Math.hypot(dx, dz)
+    if (dist > 16) {
+      pos.set(tx, 0, tz)
+      continue
+    }
+    const speed = Math.min(maxSpeed, dist * 4)
+    if (dist > 0.15) {
+      pos.x += (dx / dist) * speed * dt
+      pos.z += (dz / dist) * speed * dt
+      const want = Math.atan2(dx, dz)
+      cat.facing += Math.atan2(Math.sin(want - cat.facing), Math.cos(want - cat.facing)) * Math.min(1, dt * 10)
+    } else {
+      const want = Math.atan2(hero.position.x - pos.x, hero.position.z - pos.z)
+      cat.facing += Math.atan2(Math.sin(want - cat.facing), Math.cos(want - cat.facing)) * Math.min(1, dt * 3)
+    }
+    stalls.forEach(s => pushOut(s, pos, 0.3))
+    pos.x = THREE.MathUtils.clamp(pos.x, -WALK_X - 0.5, WALK_X + 0.5)
+    pos.z = THREE.MathUtils.clamp(pos.z, MIN_Z, MAX_Z)
+    avoidFountain(pos, 2.2)
+    cat.phase += speed * dt * 3.2
+    cat.rig.root.rotation.y = cat.facing
+    cat.rig.animate(cat.phase, THREE.MathUtils.clamp(speed / 4, 0, 1), t)
+  }
+}
+
+function tick(dt, render = true) {
+  const t = clock.elapsedTime
   dir.set(
     (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0) + joy.x,
     0,
     (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0) + joy.y,
   )
   const mag = Math.min(dir.length(), 1)
-  if (mag > 0.1) {
+  const moving = mag > 0.1
+  const kbMoving = keys.has('up') || keys.has('down') || keys.has('left') || keys.has('right')
+  holdTime = kbMoving ? holdTime + dt : 0
+  const sprint = (kbMoving && (holdTime > BOOST_KEY_HOLD || keys.has('shift'))) || joy.sprint
+  boost += ((sprint ? BOOST_MAX : 1) - boost) * Math.min(1, dt * 2.5)
+
+  if (moving) {
     dir.normalize()
-    hero.position.addScaledVector(dir, SPEED * mag * dt)
+    hero.position.addScaledVector(dir, SPEED * boost * mag * dt)
     const target = Math.atan2(dir.x, dir.z)
     let diff = target - facing
     diff = Math.atan2(Math.sin(diff), Math.cos(diff))
     facing += diff * Math.min(1, dt * 12)
-    walkPhase += dt * 12 * mag
-  } else {
-    walkPhase *= 0.9
+    walkPhase += dt * (11 + 5 * (boost - 1)) * mag
+    const hd = Math.atan2(Math.sin(facing - formHeading), Math.cos(facing - formHeading))
+    formHeading += hd * Math.min(1, dt * 1.6)
   }
   stalls.forEach(s => pushOut(s, hero.position))
   hero.position.x = THREE.MathUtils.clamp(hero.position.x, -WALK_X, WALK_X)
-  hero.position.z = THREE.MathUtils.clamp(hero.position.z, minZ, 14)
-  const fdx = hero.position.x - FOUNTAIN.x
-  const fdz = hero.position.z - FOUNTAIN.z
-  const fd = Math.hypot(fdx, fdz)
-  if (fd < 2.5) {
-    hero.position.x = FOUNTAIN.x + (fdx / Math.max(fd, 0.001)) * 2.5
-    hero.position.z = FOUNTAIN.z + (fdz / Math.max(fd, 0.001)) * 2.5
-  }
+  hero.position.z = THREE.MathUtils.clamp(hero.position.z, MIN_Z, MAX_Z)
+  avoidFountain(hero.position)
 
   hero.rotation.y = facing
-  hero.position.y = Math.abs(Math.sin(walkPhase)) * 0.08
-  footL.position.z = Math.sin(walkPhase) * 0.2
-  footR.position.z = -Math.sin(walkPhase) * 0.2
+  heroRig.animate(walkPhase, moving ? Math.min(mag * boost, 1.5) / 1.1 : 0, t)
+  updateCats(dt, t, moving)
+  $('boost').style.opacity = boost > 1.25 ? 1 : 0
 
   for (const s of stalls) {
     const dz = Math.abs(s.group.position.z - hero.position.z)
     s.group.visible = dz < VISIBLE_DIST
     if (!s.signLoaded && dz < SIGN_LOAD_DIST) loadSign(s)
+    if (s.closed) s.closed.rotation.z = Math.sin(t * 1.4 + s.shop.rank) * 0.05
+    else {
+      // biển hiệu nhấp nháy nhẹ như đèn neon; vài quán chập chờn
+      const flicker = s.shop.rank % 5 === 0 && Math.sin(t * 19 + s.shop.rank * 3) > 0.93 ? 0.45 : 1
+      s.halo.material.opacity = (0.5 + 0.12 * Math.sin(t * 2.2 + s.shop.rank)) * flicker
+    }
   }
+  if (moreGate.userData.portal) moreGate.userData.portal.opacity = 0.22 + Math.sin(t * 2.5) * 0.08
 
   sun.target.position.set(hero.position.x, 0, hero.position.z)
-  sun.position.set(hero.position.x + 12, 22, hero.position.z + 10)
+  sun.position.set(hero.position.x - 14, 28, hero.position.z - 18)
+  heroLight.position.set(hero.position.x, 2.6, hero.position.z + 0.8)
+  updateLightPool()
+  updateBulbs(t)
+  sky.update(dt, t, camera)
 
   const desired = hero.position.clone().add(CAMERA_OFFSET)
-  camera.position.lerp(desired, Math.min(1, dt * 4))
-  camera.lookAt(hero.position.x, 0.5, hero.position.z - 5)
+  camera.position.lerp(desired, Math.min(1, dt * (4 + boost)))
+  camera.lookAt(hero.position.x, 2.2, hero.position.z - 9)
+  updateGates()
+
+  // cổng "Xem thêm": đi qua thì mở ShopeeFood
+  if (hero.position.z < MORE_GATE_Z - 0.8) {
+    if (!moreOpened) {
+      moreOpened = true
+      showPanel('more', morePanel)
+      try {
+        window.open(buildMoreUrl(LOCATION), '_blank', 'noopener')
+      } catch {}
+    }
+  } else if (hero.position.z > MORE_GATE_Z + 4) {
+    moreOpened = false
+  }
 
   const near = nearestStall(hero.position)
-  showPanel(near?.shop ?? null)
-  const z = Math.max(0, Math.min(1, (14 - hero.position.z) / (14 - minZ)))
-  $('progress').style.width = `${z * 100}%`
-  renderer.render(scene, camera)
+  if (hero.position.z < MORE_GATE_Z - 0.8) showPanel('more', morePanel)
+  else showPanel(near ? `shop-${near.shop.rank}` : null, near ? shopPanel(near) : null)
+
+  // đẩy nhân vật lên khỏi vùng menu: dịch khung hình theo vị trí panel
+  const w = window.innerWidth
+  const h = window.innerHeight
+  camera.clearViewOffset()
+  camera.updateMatrixWorld()
+  tmp.set(hero.position.x, 0, hero.position.z).project(camera)
+  const feetY = ((1 - tmp.y) / 2) * h
+  const panel = $('panel')
+  const want = panel.style.display === 'block' ? Math.max(0, feetY - (panel.getBoundingClientRect().top - 28)) : 0
+  viewShift += (want - viewShift) * Math.min(1, dt * 6)
+  if (viewShift > 0.5) camera.setViewOffset(w, h, 0, viewShift, w, h)
+
+  $('progress').style.width = `${THREE.MathUtils.clamp((MAX_Z - hero.position.z) / (MAX_Z - MIN_Z), 0, 1) * 100}%`
+  if (render) renderer.render(scene, camera)
+}
+
+function frame() {
+  tick(Math.min(clock.getDelta(), 0.05))
   requestAnimationFrame(frame)
 }
 
@@ -455,7 +964,7 @@ window.addEventListener('resize', resize)
 resize()
 camera.position.copy(hero.position).add(CAMERA_OFFSET)
 
-window.__court = { hero, stalls, teleportTo }
+window.__court = { tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, get viewShift() { return viewShift }, MORE_GATE_Z }
 
 fetch('data/shops.json')
   .then(res => {
@@ -464,8 +973,11 @@ fetch('data/shops.json')
   })
   .then(({ shops }) => {
     shops.forEach(buildStall)
+    initBulbs()
+    shopCount = shops.length
     buildList(shops)
-    $('sub').textContent = `${shops.length} quán · đi thẳng về phía trước, quán ưu tiên cao ở gần cổng`
+    renderSub()
+    return loadStatuses(shops, applyStatuses)
   })
   .catch(error => {
     $('sub').textContent = `Lỗi: ${error.message}`

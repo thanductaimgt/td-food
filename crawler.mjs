@@ -93,3 +93,51 @@ export async function fetchDistrictShops({ districtId, timeoutMs = 60000 }) {
     await browser.close()
   }
 }
+
+/**
+ * Lấy trạng thái mở cửa hiện tại của một danh sách quán theo `delivery id`.
+ * Dùng cùng cách với fetchDistrictShops: để trang shopeefood.vn tự gọi get_browsing_infos
+ * (đã có chữ ký), nhưng thay danh sách id bằng danh sách của mình.
+ * Trả về Map: deliveryId -> { isOpen, openTime, closeTime, restaurantStatus }.
+ */
+export async function fetchShopStatuses(deliveryIds, { timeoutMs = 60000 } = {}) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined })
+  try {
+    const context = await browser.newContext({ locale: 'vi-VN', userAgent: USER_AGENT })
+    const page = await context.newPage()
+    const statuses = new Map()
+    let finish
+    const finished = new Promise(resolve => (finish = resolve))
+
+    await page.route('**/api/delivery/get_browsing_infos', async route => {
+      const body = JSON.parse(route.request().postData() || '{}')
+      let first
+      for (let i = 0; i < deliveryIds.length; i += INFO_CHUNK) {
+        const res = await route.fetch({
+          postData: JSON.stringify({ ...body, delivery_ids: deliveryIds.slice(i, i + INFO_CHUNK) }),
+        })
+        first ??= res
+        for (const info of (await parse(res))?.reply?.delivery_infos || []) {
+          statuses.set(info.id, {
+            isOpen: !!info.is_open,
+            openTime: info.operating?.open_time?.slice(0, 5) ?? null,
+            closeTime: info.operating?.close_time?.slice(0, 5) ?? null,
+            restaurantStatus: info.restaurant_status ?? null,
+          })
+        }
+      }
+      await route.fulfill({ response: first })
+      finish()
+    })
+
+    await page.goto(CITY_URL, { waitUntil: 'domcontentloaded', timeout: timeoutMs })
+    await Promise.race([
+      finished,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Hết thời gian chờ trạng thái quán')), timeoutMs)),
+    ])
+    if (!statuses.size) throw new Error('ShopeeFood không trả trạng thái quán')
+    return statuses
+  } finally {
+    await browser.close()
+  }
+}

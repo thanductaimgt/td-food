@@ -11,7 +11,11 @@
    "lng": 106.608607,
    "type": "fried_chicken",
    "typeLabel": "Gà rán",
-   "brand": "jollibee"
+   "brand": "jollibee",
+   "deliveryId": 375631,
+   "openTime": "08:30",
+   "closeTime": "23:08",
+   "snapshotOpen": true
   },
   {
    "rank": 2,
@@ -23,7 +27,11 @@
    "lng": 106.622221,
    "type": "congee",
    "typeLabel": "Cháo",
-   "brand": null
+   "brand": null,
+   "deliveryId": 108092,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 3,
@@ -35,7 +43,11 @@
    "lng": 106.634444,
    "type": "fried_chicken",
    "typeLabel": "Gà rán",
-   "brand": null
+   "brand": null,
+   "deliveryId": 142431,
+   "openTime": "00:00",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 4,
@@ -47,7 +59,11 @@
    "lng": 106.605944,
    "type": "chicken_feet",
    "typeLabel": "Chân gà sốt Thái",
-   "brand": null
+   "brand": null,
+   "deliveryId": 384951,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 5,
@@ -59,7 +75,11 @@
    "lng": 106.617944,
    "type": "grilled_chicken",
    "typeLabel": "Gà nướng",
-   "brand": null
+   "brand": null,
+   "deliveryId": 349641,
+   "openTime": "10:30",
+   "closeTime": "22:00",
+   "snapshotOpen": true
   },
   {
    "rank": 6,
@@ -71,7 +91,11 @@
    "lng": 106.627167,
    "type": "stew_pot",
    "typeLabel": "Phá lấu",
-   "brand": null
+   "brand": null,
+   "deliveryId": 186946,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 7,
@@ -83,7 +107,11 @@
    "lng": 106.619654,
    "type": "japanese",
    "typeLabel": "Sushi / Takoyaki",
-   "brand": null
+   "brand": null,
+   "deliveryId": 176920,
+   "openTime": "11:30",
+   "closeTime": "22:00",
+   "snapshotOpen": true
   },
   {
    "rank": 8,
@@ -95,7 +123,11 @@
    "lng": 106.614687,
    "type": "milk_tea",
    "typeLabel": "Trà sữa",
-   "brand": null
+   "brand": null,
+   "deliveryId": 350599,
+   "openTime": "12:00",
+   "closeTime": "21:35",
+   "snapshotOpen": true
   },
   {
    "rank": 9,
@@ -107,7 +139,11 @@
    "lng": 106.632772,
    "type": "egg",
    "typeLabel": "Trứng vịt lộn",
-   "brand": null
+   "brand": null,
+   "deliveryId": 364263,
+   "openTime": "00:00",
+   "closeTime": "23:59",
+   "snapshotOpen": false
   },
   {
    "rank": 10,
@@ -119,7 +155,11 @@
    "lng": 106.626114,
    "type": "congee",
    "typeLabel": "Cháo",
-   "brand": null
+   "brand": null,
+   "deliveryId": 108303,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 11,
@@ -131,7 +171,11 @@
    "lng": 106.632767,
    "type": "dessert",
    "typeLabel": "Bánh & cà phê",
-   "brand": null
+   "brand": null,
+   "deliveryId": 436670,
+   "openTime": "11:00",
+   "closeTime": "22:00",
+   "snapshotOpen": true
   },
   {
    "rank": 12,
@@ -143,7 +187,11 @@
    "lng": 106.628278,
    "type": "spicy_noodle",
    "typeLabel": "Mì cay",
-   "brand": null
+   "brand": null,
+   "deliveryId": 374427,
+   "openTime": "09:00",
+   "closeTime": "23:00",
+   "snapshotOpen": true
   },
   {
    "rank": 13,
@@ -155,7 +203,11 @@
    "lng": 106.614683,
    "type": "congee",
    "typeLabel": "Cháo",
-   "brand": null
+   "brand": null,
+   "deliveryId": 430281,
+   "openTime": "08:00",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 14,
@@ -167,7 +219,11 @@
    "lng": 106.621023,
    "type": "chicken_feet",
    "typeLabel": "Chân gà sốt Thái",
-   "brand": null
+   "brand": null,
+   "deliveryId": 369386,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 15,
@@ -179,7 +235,11 @@
    "lng": 106.618295,
    "type": "fried_chicken",
    "typeLabel": "Gà rán",
-   "brand": "jollibee"
+   "brand": "jollibee",
+   "deliveryId": 425848,
+   "openTime": "09:00",
+   "closeTime": "22:00",
+   "snapshotOpen": true
   },
   {
    "rank": 16,
@@ -191,7 +251,11 @@
    "lng": 106.619982,
    "type": "milk_tea",
    "typeLabel": "Trà sữa",
-   "brand": null
+   "brand": null,
+   "deliveryId": 298784,
+   "openTime": "08:15",
+   "closeTime": "22:15",
+   "snapshotOpen": true
   },
   {
    "rank": 17,
@@ -203,7 +267,11 @@
    "lng": 106.628189,
    "type": "skewers",
    "typeLabel": "Ăn vặt cá viên",
-   "brand": null
+   "brand": null,
+   "deliveryId": 365538,
+   "openTime": "00:00",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 18,
@@ -215,7 +283,11 @@
    "lng": 106.6062,
    "type": "fried_chicken",
    "typeLabel": "Gà rán",
-   "brand": null
+   "brand": null,
+   "deliveryId": 344988,
+   "openTime": "14:55",
+   "closeTime": "21:30",
+   "snapshotOpen": true
   },
   {
    "rank": 19,
@@ -227,7 +299,11 @@
    "lng": 106.630911,
    "type": "rice_chicken",
    "typeLabel": "Cơm gà",
-   "brand": null
+   "brand": null,
+   "deliveryId": 19424,
+   "openTime": "08:00",
+   "closeTime": "23:00",
+   "snapshotOpen": true
   },
   {
    "rank": 20,
@@ -239,7 +315,11 @@
    "lng": 106.625565,
    "type": "milk",
    "typeLabel": "Sữa tươi",
-   "brand": null
+   "brand": null,
+   "deliveryId": 215970,
+   "openTime": "11:00",
+   "closeTime": "21:00",
+   "snapshotOpen": true
   },
   {
    "rank": 21,
@@ -251,7 +331,11 @@
    "lng": 106.619939,
    "type": "yogurt",
    "typeLabel": "Sữa chua",
-   "brand": null
+   "brand": null,
+   "deliveryId": 458896,
+   "openTime": "00:00",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 22,
@@ -263,7 +347,11 @@
    "lng": 106.636105,
    "type": "milk_tea",
    "typeLabel": "Trà sữa",
-   "brand": null
+   "brand": null,
+   "deliveryId": 425229,
+   "openTime": "09:30",
+   "closeTime": "21:30",
+   "snapshotOpen": true
   },
   {
    "rank": 23,
@@ -275,7 +363,11 @@
    "lng": 106.6323,
    "type": "rice_paper",
    "typeLabel": "Bánh tráng / ăn vặt",
-   "brand": null
+   "brand": null,
+   "deliveryId": 219377,
+   "openTime": "06:30",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 24,
@@ -287,7 +379,11 @@
    "lng": 106.619644,
    "type": "rice_paper",
    "typeLabel": "Bánh tráng / ăn vặt",
-   "brand": null
+   "brand": null,
+   "deliveryId": 449875,
+   "openTime": "09:00",
+   "closeTime": "22:45",
+   "snapshotOpen": true
   },
   {
    "rank": 25,
@@ -299,7 +395,11 @@
    "lng": 106.690558,
    "type": "fried_chicken",
    "typeLabel": "Gà rán",
-   "brand": "jollibee"
+   "brand": "jollibee",
+   "deliveryId": 4427,
+   "openTime": "08:00",
+   "closeTime": "22:00",
+   "snapshotOpen": true
   },
   {
    "rank": 26,
@@ -311,7 +411,11 @@
    "lng": 106.631157,
    "type": "congee",
    "typeLabel": "Cháo",
-   "brand": null
+   "brand": null,
+   "deliveryId": 416133,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 27,
@@ -323,7 +427,11 @@
    "lng": 106.632263,
    "type": "milk_tea",
    "typeLabel": "Trà sữa",
-   "brand": null
+   "brand": null,
+   "deliveryId": 368259,
+   "openTime": "08:30",
+   "closeTime": "22:20",
+   "snapshotOpen": true
   },
   {
    "rank": 28,
@@ -335,7 +443,11 @@
    "lng": 106.632785,
    "type": "rice_paper",
    "typeLabel": "Bánh tráng / ăn vặt",
-   "brand": null
+   "brand": null,
+   "deliveryId": 368056,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 29,
@@ -347,7 +459,11 @@
    "lng": 106.633255,
    "type": "rice_paper",
    "typeLabel": "Bánh tráng / ăn vặt",
-   "brand": null
+   "brand": null,
+   "deliveryId": 303879,
+   "openTime": "11:00",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 30,
@@ -359,7 +475,11 @@
    "lng": 106.624795,
    "type": "milk_tea",
    "typeLabel": "Trà sữa",
-   "brand": null
+   "brand": null,
+   "deliveryId": 90286,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 31,
@@ -371,7 +491,11 @@
    "lng": 106.620174,
    "type": "congee",
    "typeLabel": "Cháo",
-   "brand": null
+   "brand": null,
+   "deliveryId": 326963,
+   "openTime": "00:00",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 32,
@@ -383,7 +507,11 @@
    "lng": 106.625433,
    "type": "rice_paper",
    "typeLabel": "Bánh tráng / ăn vặt",
-   "brand": null
+   "brand": null,
+   "deliveryId": 332802,
+   "openTime": "09:00",
+   "closeTime": "23:00",
+   "snapshotOpen": false
   },
   {
    "rank": 33,
@@ -395,7 +523,11 @@
    "lng": 106.606919,
    "type": "congee",
    "typeLabel": "Cháo",
-   "brand": null
+   "brand": null,
+   "deliveryId": 399321,
+   "openTime": "06:30",
+   "closeTime": "21:00",
+   "snapshotOpen": true
   },
   {
    "rank": 34,
@@ -407,7 +539,11 @@
    "lng": 106.60285,
    "type": "chicken_feet",
    "typeLabel": "Chân gà sốt Thái",
-   "brand": null
+   "brand": null,
+   "deliveryId": 397975,
+   "openTime": "10:30",
+   "closeTime": "23:59",
+   "snapshotOpen": true
   },
   {
    "rank": 35,
@@ -419,7 +555,11 @@
    "lng": 106.627929,
    "type": "fruit",
    "typeLabel": "Trái cây",
-   "brand": null
+   "brand": null,
+   "deliveryId": 359471,
+   "openTime": "08:00",
+   "closeTime": "21:30",
+   "snapshotOpen": true
   },
   {
    "rank": 36,
@@ -431,7 +571,11 @@
    "lng": 106.621479,
    "type": "congee",
    "typeLabel": "Cháo",
-   "brand": null
+   "brand": null,
+   "deliveryId": 409703,
+   "openTime": null,
+   "closeTime": null,
+   "snapshotOpen": false
   },
   {
    "rank": 37,
@@ -443,7 +587,11 @@
    "lng": 106.623063,
    "type": "tacos",
    "typeLabel": "Tacos",
-   "brand": null
+   "brand": null,
+   "deliveryId": 412822,
+   "openTime": "10:00",
+   "closeTime": "21:45",
+   "snapshotOpen": true
   },
   {
    "rank": 38,
@@ -455,7 +603,12 @@
    "lng": 106.620187,
    "type": "rice_paper",
    "typeLabel": "Bánh tráng / ăn vặt",
-   "brand": null
+   "brand": null,
+   "deliveryId": 358712,
+   "openTime": "09:00",
+   "closeTime": "21:10",
+   "snapshotOpen": true
   }
- ]
+ ],
+ "statusSnapshotAt": "2026-11-30"
 }

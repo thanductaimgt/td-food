@@ -2,7 +2,7 @@ import http from 'node:http'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fetchDistrictShops } from './crawler.mjs'
+import { fetchDistrictShops, fetchShopStatuses } from './crawler.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const PUBLIC_DIR = path.join(ROOT, 'public')
@@ -14,6 +14,7 @@ const DEFAULT_LOCATION = { name: 'Vincom Center Đồng Khởi', lat: 10.7782, l
 const DEFAULT_DISTRICT_ID = 1 // Quận 1
 const CACHE_TTL_MS = 30 * 60 * 1000
 const CRAWL_LIMIT_PER_MIN = 6
+const STATUS_TTL_MS = 5 * 60 * 1000
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -125,6 +126,40 @@ async function handleNearby(url, res) {
   }
 }
 
+let statusCache = null // { at, statuses }
+let statusInflight = null
+
+async function loadStatuses() {
+  if (statusCache && Date.now() - statusCache.at < STATUS_TTL_MS) return { ...statusCache, stale: false }
+  if (!statusInflight) {
+    statusInflight = (async () => {
+      const now = Date.now()
+      while (crawlTimes.length && now - crawlTimes[0] > 60_000) crawlTimes.shift()
+      if (crawlTimes.length >= CRAWL_LIMIT_PER_MIN) throw new Error('Đang gọi ShopeeFood quá nhiều, thử lại sau 1 phút')
+      crawlTimes.push(now)
+      const { shops } = JSON.parse(await fs.readFile(path.join(PUBLIC_DIR, 'data', 'shops.json'), 'utf8'))
+      const map = await fetchShopStatuses(shops.map(s => s.deliveryId).filter(Boolean))
+      statusCache = { at: Date.now(), statuses: Object.fromEntries(map) }
+      return statusCache
+    })().finally(() => (statusInflight = null))
+  }
+  try {
+    return { ...(await statusInflight), stale: false }
+  } catch (error) {
+    if (statusCache) return { ...statusCache, stale: true, error: error.message }
+    throw error
+  }
+}
+
+async function handleStatus(res) {
+  try {
+    const data = await loadStatuses()
+    sendJson(res, 200, { checkedAt: data.at, stale: data.stale, warning: data.error, statuses: data.statuses })
+  } catch (error) {
+    sendJson(res, 502, { error: error.message })
+  }
+}
+
 async function serveStatic(pathname, res) {
   const rel = pathname === '/' ? 'index.html' : pathname.slice(1)
   const file = path.resolve(PUBLIC_DIR, rel)
@@ -149,6 +184,7 @@ http
     const url = new URL(req.url, 'http://localhost')
     if (req.method !== 'GET') return res.writeHead(405).end()
     if (url.pathname === '/api/nearby') return handleNearby(url, res)
+    if (url.pathname === '/api/status') return handleStatus(res)
     if (url.pathname === '/api/default-location') return sendJson(res, 200, DEFAULT_LOCATION)
     return serveStatic(url.pathname, res)
   })
