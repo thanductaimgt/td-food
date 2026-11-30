@@ -11,6 +11,9 @@ import { createSleigh } from './sleigh.js'
 import { createAudio } from './audio.js'
 import { optimize } from './optimize.js'
 import { createCk } from './ck.js'
+import { createIguana } from './iguana.js'
+import { createSeller } from './seller.js'
+import { createControlPanel } from './controlpanel.js'
 import { nameTag } from './nametag.js'
 import { createVillages } from './village.js'
 import { createSnowfall, snowGroundTexture, snowCap, xmasTree, giftStack, candyCane, snowman, wreath, garland, stripedMaterial, santaHat } from './noel.js'
@@ -23,11 +26,10 @@ const WALK_X = 6.1
 const SPEED = 6
 const BOOST_MAX = 3.0
 const BOOST_KEY_HOLD = 1.0 // giữ phím di chuyển quá số giây này thì chạy nhanh
-const BOOST_JOY = 1.35 // kéo joystick quá 1.35 lần bán kính thì chạy nhanh
 const MAX_Z = 18
 const FOUNTAIN = { x: 0, z: 8 } // vị trí lâu đài phun nước
 const FOUNTAIN_R = 2.9
-const SPAWN_Z = 14
+const SPAWN_Z = 12
 const START_GATE_Z = 2
 const MORE_GATE_Z = START_Z - Math.floor(37 / 2) * PAIR_SPACING - 9
 const MIN_Z = MORE_GATE_Z - 7
@@ -53,15 +55,21 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.5 : 2))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
+let themeDay = false // theme ban ngày (xem applyTheme)
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x070b22)
 scene.fog = new THREE.Fog(0x0a1030, 60, 240)
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500)
-const CAMERA_OFFSET = new THREE.Vector3(0, 7.2, 11)
+const CAM_BACK = 11 // camera đứng sau nhân vật bao nhiêu
+const CAM_HEIGHT = 7.2
+const CAM_X_LIMIT = 7.5 // camera không ra khỏi lòng phố (tránh bị quầy che)
+const CAM_FOLLOW = 1.0 // tốc độ camera quay theo hướng nhìn của nhân vật
+const CAM_FOLLOW_MAX = 1.5 // rad/s
 
-scene.add(new THREE.HemisphereLight(0x9aa8f5, 0x3a3450, 0.85))
-const sun = new THREE.DirectionalLight(0xaebcff, 0.9) // ánh trăng
+const hemi = new THREE.HemisphereLight(0x9aa8f5, 0x3a3450, 0.85)
+scene.add(hemi)
+const sun = new THREE.DirectionalLight(0xaebcff, 0.9) // ánh trăng ban đêm / ánh nắng ban ngày
 sun.castShadow = true
 sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048)
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 80 })
@@ -320,6 +328,11 @@ function wrapText(g, text, x, y, maxWidth, lineHeight, maxLines) {
   lines.forEach((l, i) => g.fillText(l, x, y + i * lineHeight))
 }
 
+// số ngẫu nhiên cố định theo hạt giống (để mỗi quán luôn có cùng người bán)
+const seededRandom = n => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
 const lighten = (c, k = 0.45) => '#' + new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHexString()
 
 function drawSign(g, w, h, shop, color, img) {
@@ -469,8 +482,8 @@ function buildStall(shop) {
   const accent = jolli ? 0xffc400 : 0xffffff
   const group = new THREE.Group()
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 2.4), std(0xfff3e0))
-  body.position.set(0, 1.2, 0)
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 1.4), std(0xfff3e0)) // thân quầy mỏng hơn để có chỗ cho người bán đứng sau quầy
+  body.position.set(0, 1.2, -0.5)
   const counter = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, 1.1), std(0xd7a86e))
   counter.position.set(0, 1.0, 1.7)
   const counterFront = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.9, 0.2), std(color))
@@ -509,6 +522,7 @@ function buildStall(shop) {
   signSnow.position.set(0, SIGN_CY + (SIGN_H / 2) * Math.cos(SIGN_TILT) + 0.02, 0.2 + (SIGN_H / 2) * Math.sin(SIGN_TILT))
   signSnow.rotation.x = SIGN_TILT
 
+  halo.visible = !themeDay
   halo.userData.keep = true // quầng sáng đổi độ sáng theo thời gian, không gộp
   group.add(body, counter, counterFront, awning, sign, halo, prop, mini, awnSnow, signSnow)
   ;[body, counter, counterFront, awning, sign].forEach(o => {
@@ -522,8 +536,13 @@ function buildStall(shop) {
   const pair = Math.floor(i / 2)
   group.position.set(left ? -STREET_X : STREET_X, 0, START_Z - pair * PAIR_SPACING)
   group.rotation.y = left ? Math.PI / 2 - STALL_TURN : -Math.PI / 2 + STALL_TURN
+  // người bán hàng: nam / nữ ngẫu nhiên (cố định theo thứ hạng quán), đứng sau quầy nhìn ra phố
+  const seller = createSeller({ female: seededRandom(shop.rank * 7 + 3) < 0.5, apron: color, seed: shop.rank })
+  seller.root.position.set((seededRandom(shop.rank * 13 + 5) - 0.5) * 1.6, 0, 0.78)
+  seller.root.rotation.y = (seededRandom(shop.rank * 17 + 1) - 0.5) * 0.3
+  group.add(seller.root)
   scene.add(group)
-  stalls.push({ shop, group, color, sign, halo, signLoaded: false, status: null, closed: null })
+  stalls.push({ shop, group, color, sign, halo, seller, signLoaded: false, status: null, closed: null })
 }
 
 function loadSign(stall) {
@@ -534,8 +553,8 @@ function loadSign(stall) {
 
 // quán đóng cửa: bảng tên tối đi (đèn không bật)
 function dimSign(stall) {
-  stall.sign.material[4].color.setScalar(stall.closed ? 0.16 : 1.1)
-  stall.halo.visible = !stall.closed
+  stall.sign.material[4].color.setScalar(stall.closed ? (themeDay ? 0.55 : 0.16) : themeDay ? 1 : 1.1)
+  stall.halo.visible = !stall.closed && !themeDay
 }
 
 // áp trạng thái mở cửa: quán đóng thì treo bảng đóng cửa
@@ -602,6 +621,7 @@ const RED = new THREE.Color(0xff3535)
 const NOEL_LIGHTS = [new THREE.Color(0xff3b3b), new THREE.Color(0x3bff7a), new THREE.Color(0xffd23b), new THREE.Color(0xfff6e0)]
 let bulbs = []
 let bulbMesh = null
+let bulbGlow = null
 let glowColors = null
 let glowAttr = null
 
@@ -650,6 +670,8 @@ function initBulbs() {
     new THREE.PointsMaterial({ size: 1.0, map: glowSprite(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }),
   )
   glow.frustumCulled = false
+  bulbGlow = glow
+  glow.visible = !themeDay
   scene.add(glow)
 }
 
@@ -699,6 +721,10 @@ function updateBulbs(t) {
 // vài đèn thật gán cho các quầy đang mở gần nhân vật nhất
 const _lp = new THREE.Vector3()
 function updateLightPool() {
+  if (themeDay) {
+    lightPool.forEach(l => (l.intensity = 0))
+    return
+  }
   const cands = stalls
     .filter(s => !s.closed && Math.abs(s.group.position.z - hero.position.z) < 22)
     .map(s => ({ s, d: s.group.position.distanceToSquared(hero.position) }))
@@ -721,27 +747,28 @@ function updateLightPool() {
 const heroRig = createHero()
 const hero = heroRig.root
 hero.position.set(0, 0, SPAWN_Z)
-const heroTag = nameTag('vk iu mimi 😘', { width: 1.55, height: 0.34, fontSize: 34 })
-heroTag.position.y = 2.85
+const heroTag = nameTag('vk iu mimi 😘', { width: 1.55, fontSize: 34 })
+heroTag.position.y = 2.6
 hero.add(heroTag)
 scene.add(hero)
 
+let ctrl3d = null // bảng điều khiển 3D ở lâu đài
 let dressName = localStorage.getItem('dress') === 'ice' ? 'ice' : 'pink'
 function applyDress() {
   heroRig.setDress(dressName)
-  $('dress-toggle').textContent = dressName === 'pink' ? 'Váy: hồng' : 'Váy: xanh băng'
+  ctrl3d?.redraw()
 }
-$('dress-toggle').addEventListener('click', () => {
+function toggleDress() {
   dressName = dressName === 'pink' ? 'ice' : 'pink'
   localStorage.setItem('dress', dressName)
   applyDress()
-})
+}
 applyDress()
 
 const CAT_OFFSETS = [[-1.0, -1.7], [1.0, -1.8], [-1.9, -3.0], [1.9, -3.2], [-0.6, -4.0], [0.8, -4.3]]
 const cats = CAT_STYLES.map((style, i) => {
   const rig = createCat(style)
-  rig.root.position.set(CAT_OFFSETS[i][0], 0, SPAWN_Z + CAT_OFFSETS[i][1])
+  rig.root.position.set(-CAT_OFFSETS[i][0], 0, SPAWN_Z - CAT_OFFSETS[i][1]) // phía sau nhân vật (nhân vật đang quay mặt về -z)
   scene.add(rig.root)
   return { rig, offset: CAT_OFFSETS[i], phase: i * 1.3, facing: 0 }
 })
@@ -749,9 +776,16 @@ const cats = CAT_STYLES.map((style, i) => {
 // "ck iu mimi 😘": shipper ShopeeFood chạy theo nhân vật chính
 const ckRig = createCk()
 const CK_OFFSET = [3.0, 0.5]
-ckRig.root.position.set(CK_OFFSET[0], 0, SPAWN_Z + CK_OFFSET[1])
+ckRig.root.position.set(-CK_OFFSET[0], 0, SPAWN_Z - CK_OFFSET[1])
 scene.add(ckRig.root)
 const ck = { rig: ckRig, phase: 0, facing: 0 }
+
+// pet rồng Nam Mỹ (iguana xanh lá) chạy theo nhân vật chính, ở phía đối diện ck
+const iguanaRig = createIguana()
+const IGUANA_OFFSET = [-2.7, 0.9]
+iguanaRig.root.position.set(-IGUANA_OFFSET[0], 0, SPAWN_Z - IGUANA_OFFSET[1])
+scene.add(iguanaRig.root)
+const iguana = { rig: iguanaRig, phase: 0, facing: 0 }
 
 // ---------- input ----------
 const keys = new Set()
@@ -770,103 +804,57 @@ window.addEventListener('keyup', e => {
 })
 window.addEventListener('blur', () => keys.clear())
 
+// ---- vuốt ở bất cứ đâu trên màn hình để chạy: hướng vuốt = hướng chạy (so với hướng nhìn của camera),
+// vuốt đủ xa điểm chạm ban đầu thì chạy nhanh ----
 const joy = { x: 0, y: 0, sprint: false }
-const joyEl = $('joy')
-const knob = $('knob')
-const JOY_MAX = 40
-function setJoy(e) {
-  const r = joyEl.getBoundingClientRect()
-  let dx = e.clientX - (r.left + r.width / 2)
-  let dy = e.clientY - (r.top + r.height / 2)
-  const raw = Math.hypot(dx, dy) / JOY_MAX
-  if (raw > 1) {
-    dx /= raw
-    dy /= raw
-  }
-  knob.style.transform = `translate(${dx}px, ${dy}px)`
-  joy.x = dx / JOY_MAX
-  joy.y = dy / JOY_MAX
-  joy.sprint = raw >= BOOST_JOY
-  joyEl.classList.toggle('sprint', joy.sprint)
-}
+const SWIPE_DEAD = 10 // px: dưới ngưỡng này coi là chạm (tap)
+const SWIPE_FULL = 46 // px: vuốt tới đây là chạy hết tốc độ thường
+const SWIPE_SPRINT = 120 // px: vuốt xa hơn thì chạy nhanh
+const swipeEl = $('swipe')
+let swipe = null // { id, x0, y0, t0, moved }
 function resetJoy() {
   joy.x = joy.y = 0
   joy.sprint = false
-  joyEl.classList.remove('sprint')
-  knob.style.transform = ''
+  swipe = null
+  swipeEl.style.display = 'none'
+  swipeEl.classList.remove('sprint')
 }
-// ---- tuỳ chỉnh vị trí joystick (lưu lại cho lần sau) ----
-const JOY_SIZE = 110
-let joyEditing = false
-let joyDrag = null
-
-function loadJoyPos() {
-  try {
-    const v = JSON.parse(localStorage.getItem('joyPos') || 'null')
-    return v && Number.isFinite(v.cx) && Number.isFinite(v.cy) ? v : null
-  } catch {
-    return null
-  }
+function updateSwipe(e) {
+  const dx = e.clientX - swipe.x0
+  const dy = e.clientY - swipe.y0
+  const len = Math.hypot(dx, dy)
+  if (len > SWIPE_DEAD) swipe.moved = true
+  if (!swipe.moved) return
+  const mag = Math.min(len / SWIPE_FULL, 1)
+  joy.x = (dx / len) * mag
+  joy.y = (dy / len) * mag
+  joy.sprint = len >= SWIPE_SPRINT
+  swipeEl.classList.toggle('sprint', joy.sprint)
+  const k = Math.min(len, 38) / len
+  swipeEl.firstElementChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`
 }
-function applyJoyPos() {
-  const pos = loadJoyPos()
-  if (!pos) {
-    joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''
-    return
-  }
-  const w = window.innerWidth
-  const h = window.innerHeight
-  const cx = THREE.MathUtils.clamp(pos.cx * w, JOY_SIZE / 2 + 8, w - JOY_SIZE / 2 - 8)
-  const cy = THREE.MathUtils.clamp(pos.cy * h, 130, h - JOY_SIZE / 2 - 8)
-  joyEl.style.left = `${cx - JOY_SIZE / 2}px`
-  joyEl.style.top = `${cy - JOY_SIZE / 2}px`
-  joyEl.style.bottom = 'auto'
-}
-function setJoyEditing(on) {
-  joyEditing = on
+canvas.addEventListener('pointerdown', e => {
+  if (swipe) return
+  canvas.setPointerCapture(e.pointerId)
+  swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: false }
+  swipeEl.style.left = `${e.clientX}px`
+  swipeEl.style.top = `${e.clientY}px`
+  swipeEl.firstElementChild.style.transform = ''
+})
+canvas.addEventListener('pointermove', e => {
+  if (!swipe || e.pointerId !== swipe.id) return
+  updateSwipe(e)
+  if (swipe.moved) swipeEl.style.display = 'block'
+})
+const swipeEnd = e => {
+  if (!swipe || e.pointerId !== swipe.id) return
+  const wasTap = !swipe.moved && performance.now() - swipe.t0 < 500
   resetJoy()
-  joyEl.classList.toggle('editing', on)
-  $('joy-bar').style.display = on ? 'flex' : 'none'
-  $('joy-edit').textContent = on ? 'Xong' : 'Joystick'
+  if (wasTap && e.type === 'pointerup') tapAt(e.clientX, e.clientY)
 }
-$('joy-edit').addEventListener('click', () => setJoyEditing(!joyEditing))
-$('joy-done').addEventListener('click', () => setJoyEditing(false))
-$('joy-reset').addEventListener('click', () => {
-  localStorage.removeItem('joyPos')
-  applyJoyPos()
-})
-window.addEventListener('resize', applyJoyPos)
-applyJoyPos()
-
-joyEl.addEventListener('pointerdown', e => {
-  joyEl.setPointerCapture(e.pointerId)
-  if (joyEditing) {
-    const r = joyEl.getBoundingClientRect()
-    joyDrag = { dx: e.clientX - (r.left + r.width / 2), dy: e.clientY - (r.top + r.height / 2) }
-    return
-  }
-  setJoy(e)
-})
-joyEl.addEventListener('pointermove', e => {
-  if (!joyEl.hasPointerCapture(e.pointerId)) return
-  if (joyEditing) {
-    if (!joyDrag) return
-    const w = window.innerWidth
-    const h = window.innerHeight
-    const cx = THREE.MathUtils.clamp(e.clientX - joyDrag.dx, JOY_SIZE / 2 + 8, w - JOY_SIZE / 2 - 8)
-    const cy = THREE.MathUtils.clamp(e.clientY - joyDrag.dy, 130, h - JOY_SIZE / 2 - 8)
-    localStorage.setItem('joyPos', JSON.stringify({ cx: cx / w, cy: cy / h }))
-    applyJoyPos()
-    return
-  }
-  setJoy(e)
-})
-const joyUp = () => {
-  joyDrag = null
-  resetJoy()
-}
-joyEl.addEventListener('pointerup', joyUp)
-joyEl.addEventListener('pointercancel', joyUp)
+canvas.addEventListener('pointerup', swipeEnd)
+canvas.addEventListener('pointercancel', swipeEnd)
+window.addEventListener('blur', resetJoy)
 
 // ---------- collision & proximity ----------
 function toLocal(stall, pos) {
@@ -985,15 +973,12 @@ function openShopeeFood() {
 }
 
 // ---------- nhạc nền ----------
-const soundBtn = $('sound-toggle')
-const renderSound = on => (soundBtn.textContent = on ? '🔊 Nhạc' : '🔇 Nhạc')
-audio.onChange(renderSound)
-renderSound(audio.isOn())
-soundBtn.addEventListener('click', () => audio.toggle())
+audio.onChange(() => ctrl3d?.redraw())
+let audioUnlockedAt = -1e9
 // trình duyệt chặn tự phát âm thanh: bật nhạc ở lần chạm / bấm phím đầu tiên
-const unlockAudio = e => {
-  if (e.target === soundBtn) return
+const unlockAudio = () => {
   audio.start()
+  audioUnlockedAt = performance.now()
   window.removeEventListener('pointerdown', unlockAudio)
   window.removeEventListener('keydown', unlockAudio)
 }
@@ -1008,9 +993,11 @@ function teleportTo(stall) {
   hero.position.set(g.position.x + lz * Math.sin(a), 0, g.position.z + lz * Math.cos(a))
   facing = a + Math.PI // quay mặt vào quầy
   formHeading = facing
+  camHeading = facing
   cats.forEach((c, i) => c.rig.root.position.set(hero.position.x + CAT_OFFSETS[i][0] * 0.5, 0, hero.position.z - 1 - i * 0.2))
   ck.rig.root.position.set(hero.position.x + 2.2, 0, hero.position.z - 1.2)
-  camera.position.copy(hero.position).add(CAMERA_OFFSET)
+  iguana.rig.root.position.set(hero.position.x - 2.2, 0, hero.position.z - 1.2)
+  snapCamera()
   $('list').classList.remove('open')
 }
 
@@ -1037,42 +1024,131 @@ function toggleList(open) {
   list.style.maxHeight = `${Math.max(160, window.innerHeight - top - 90)}px`
   list.classList.toggle('open', open ?? !list.classList.contains('open'))
 }
-$('list-toggle').addEventListener('click', () => toggleList())
 
-// ---------- bảng điều khiển ở Disneyland ----------
-const CTRL_DIST = 7.5
+let picker = null
+$('list-close').addEventListener('click', () => toggleList(false))
+
+// ---------- theme sáng / tối ----------
+// Mặc định: trước 17h giờ Việt Nam là ban ngày, từ 17h là ban đêm. Lựa chọn trong bảng điều khiển được ưu tiên
+// nhưng chỉ có hiệu lực trong ngày (giờ VN) hôm đó, sang ngày mới tự về chế độ tự động.
+const VN_OFFSET = 7 * 3600e3
+const vnNow = () => new Date(Date.now() + VN_OFFSET)
+const vnDate = () => vnNow().toISOString().slice(0, 10)
+const autoIsDay = () => vnNow().getUTCHours() < 17
+function loadThemeMode() {
+  try {
+    const v = JSON.parse(localStorage.getItem('themePref') || 'null')
+    if (v && (v.mode === 'day' || v.mode === 'night') && v.date === vnDate()) return v.mode
+  } catch {}
+  return 'auto'
+}
+let themeMode = loadThemeMode()
+const wantDay = () => (themeMode === 'auto' ? autoIsDay() : themeMode === 'day')
+let themeApplied = null
+
+function applyTheme(day) {
+  themeApplied = day
+  themeDay = day
+  scene.fog.color.set(day ? 0xe3f0fb : 0x0a1030)
+  scene.fog.near = day ? 90 : 60
+  scene.fog.far = day ? 300 : 240
+  scene.background.set(day ? 0xdcecf9 : 0x070b22)
+  hemi.color.set(day ? 0xeaf4ff : 0x9aa8f5)
+  hemi.groundColor.set(day ? 0xb9c4d6 : 0x3a3450)
+  hemi.intensity = day ? 1.05 : 0.85
+  sun.color.set(day ? 0xfff1d8 : 0xaebcff)
+  sun.intensity = day ? 1.35 : 0.9
+  grass.material.color.set(day ? 0xf4f9ff : 0xd9e6f4)
+  sky.setDay(day)
+  if (bulbGlow) bulbGlow.visible = !day
+  for (const stall of stalls) {
+    stall.halo.visible = !stall.closed && !day
+    if (stall.signLoaded) dimSign(stall)
+  }
+  ctrl3d?.redraw()
+}
+function setThemeMode(mode) {
+  themeMode = mode
+  if (mode === 'auto') localStorage.removeItem('themePref')
+  else localStorage.setItem('themePref', JSON.stringify({ mode, date: vnDate() }))
+  if (wantDay() !== themeApplied) applyTheme(wantDay())
+  else ctrl3d?.redraw()
+}
+let themeCheckAt = 0
+function checkTheme(now) {
+  if (now < themeCheckAt) return
+  themeCheckAt = now + 3000
+  const prev = themeMode
+  themeMode = loadThemeMode() // sang ngày mới thì lựa chọn cũ hết hiệu lực
+  if (wantDay() !== themeApplied) applyTheme(wantDay())
+  else if (prev !== themeMode) ctrl3d?.redraw()
+}
+
+// ---------- bảng điều khiển 3D trên đỉnh Disneyland ----------
+const CTRL_SHOW_DIST = 9.5
+const CASTLE_TOP_Y = 4.85
+ctrl3d = createControlPanel({
+  anchor: new THREE.Vector3(FOUNTAIN.x, CASTLE_TOP_Y, FOUNTAIN.z),
+  getState: () => ({ sound: audio.isOn(), dress: dressName, themeMode, themeDay }),
+  actions: {
+    sound: () => {
+      if (performance.now() - audioUnlockedAt > 700) audio.toggle() // lần chạm đầu tiên vừa bật nhạc rồi
+    },
+    dress: toggleDress,
+    random: () => picker?.open(),
+    list: () => toggleList(),
+    theme: setThemeMode,
+  },
+})
+scene.add(ctrl3d.group)
+
 function goToCastle() {
   hero.position.set(FOUNTAIN.x, 0, FOUNTAIN.z + 5.5)
   facing = Math.PI // quay mặt vào lâu đài
   formHeading = facing
+  camHeading = facing
   cats.forEach((c, i) => c.rig.root.position.set(hero.position.x + CAT_OFFSETS[i][0] * 0.5, 0, hero.position.z + 1 + i * 0.2))
   ck.rig.root.position.set(hero.position.x + 2.2, 0, hero.position.z + 1.2)
-  camera.position.copy(hero.position).add(CAMERA_OFFSET)
-  camYaw = 0
+  iguana.rig.root.position.set(hero.position.x - 2.2, 0, hero.position.z + 1.2)
+  snapCamera()
   toggleList(false)
 }
 $('castle-go').addEventListener('click', goToCastle)
-let ctrlShown = false
-function updateCtrl(show) {
-  if (show === ctrlShown) return
-  ctrlShown = show
-  $('ctrl').style.display = show ? 'block' : 'none'
-  if (show) $('hint').style.opacity = 0
+$('reload').addEventListener('click', () => window.location.reload())
+
+// chạm (không vuốt) vào bảng điều khiển 3D
+function tapAt(x, y) {
+  const id = ctrl3d.pick(x, y, camera, canvas.getBoundingClientRect())
+  if (id) ctrl3d.press(id)
 }
-let picker = null
-$('list-close').addEventListener('click', () => toggleList(false))
 
 // ---------- loop ----------
 const clock = new THREE.Clock()
-let facing = 0
-let formHeading = 0
+let facing = Math.PI // hướng nhìn của nhân vật (0 = về phía +z, π = về phía -z, đi vào phố)
+let formHeading = Math.PI
 let walkPhase = 0
 let holdTime = 0
 let boost = 1
-let camYaw = 0 // góc xoay camera quanh nhân vật: rẽ trái/phải thì nghiêng sang bên đó
-const CAM_YAW_MAX = 0.55
-const UP = new THREE.Vector3(0, 1, 0)
-const camTmp = new THREE.Vector3()
+let camHeading = Math.PI // hướng camera nhìn (camera bám theo hướng nhìn của nhân vật, kiểu camera "follow")
+const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a))
+const camWanted = new THREE.Vector3()
+// vị trí camera mong muốn: phía sau nhân vật theo hướng nhìn của camera, kéo gần lại nếu sắp ra khỏi lòng phố
+function cameraWanted(out) {
+  const fx = Math.sin(camHeading)
+  const fz = Math.cos(camHeading)
+  let ox = -fx * CAM_BACK
+  let oz = -fz * CAM_BACK
+  if (Math.abs(ox) > 0.01) {
+    const room = CAM_X_LIMIT * Math.sign(ox) - hero.position.x // còn bao nhiêu chỗ theo chiều x
+    const k = THREE.MathUtils.clamp(room / ox, 0.3, 1)
+    ox *= k
+    oz *= k
+  }
+  return out.set(hero.position.x + ox, CAM_HEIGHT, hero.position.z + oz)
+}
+function snapCamera() {
+  camera.position.copy(cameraWanted(camWanted))
+}
 let moreOpened = false
 const dir = new THREE.Vector3()
 const tmp = new THREE.Vector3()
@@ -1144,14 +1220,44 @@ function updateCk(dt, t) {
   ck.rig.animate(ck.phase, THREE.MathUtils.clamp(speed / 4, 0, 1.3) / 1.1, t)
 }
 
+function updateIguana(dt, t) {
+  const pos = iguana.rig.root.position
+  const fx = Math.sin(formHeading)
+  const fz = Math.cos(formHeading)
+  const tx = hero.position.x + fx * IGUANA_OFFSET[1] + fz * IGUANA_OFFSET[0]
+  const tz = hero.position.z + fz * IGUANA_OFFSET[1] - fx * IGUANA_OFFSET[0]
+  const dx = tx - pos.x
+  const dz = tz - pos.z
+  const dist = Math.hypot(dx, dz)
+  if (dist > 18) {
+    pos.set(tx, 0, tz)
+    return
+  }
+  const speed = Math.min(SPEED * boost * 1.3 + 2.5, dist * 3.5)
+  if (dist > 0.2) {
+    pos.x += (dx / dist) * speed * dt
+    pos.z += (dz / dist) * speed * dt
+    const want = Math.atan2(dx, dz)
+    iguana.facing += Math.atan2(Math.sin(want - iguana.facing), Math.cos(want - iguana.facing)) * Math.min(1, dt * 10)
+  } else {
+    const want = Math.atan2(hero.position.x - pos.x, hero.position.z - pos.z)
+    iguana.facing += Math.atan2(Math.sin(want - iguana.facing), Math.cos(want - iguana.facing)) * Math.min(1, dt * 3)
+  }
+  stalls.forEach(s => pushOut(s, pos, 0.4))
+  pos.x = THREE.MathUtils.clamp(pos.x, -WALK_X - 0.3, WALK_X + 0.3)
+  pos.z = THREE.MathUtils.clamp(pos.z, MIN_Z, MAX_Z)
+  avoidFountain(pos, FOUNTAIN_R)
+  iguana.phase += speed * dt * 2.6
+  iguana.rig.root.rotation.y = iguana.facing
+  iguana.rig.animate(iguana.phase, THREE.MathUtils.clamp(speed / 4, 0, 1), t)
+}
+
 function tick(dt, render = true) {
   const t = clock.elapsedTime
-  dir.set(
-    (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0) + joy.x,
-    0,
-    (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0) + joy.y,
-  )
-  const mag = Math.min(dir.length(), 1)
+  const ix = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0) + joy.x
+  const iy = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0) + joy.y
+  const inLen = Math.hypot(ix, iy)
+  const mag = Math.min(inLen, 1)
   const moving = mag > 0.1
   const kbMoving = keys.has('up') || keys.has('down') || keys.has('left') || keys.has('right')
   holdTime = kbMoving ? holdTime + dt : 0
@@ -1159,7 +1265,12 @@ function tick(dt, render = true) {
   boost += ((sprint ? BOOST_MAX : 1) - boost) * Math.min(1, dt * 2.5)
 
   if (moving) {
-    dir.normalize()
+    // hướng bấm / vuốt tính theo hướng nhìn của camera: lên = tiến về phía camera đang nhìn
+    const nx = ix / inLen
+    const ny = iy / inLen
+    const cfx = Math.sin(camHeading)
+    const cfz = Math.cos(camHeading)
+    dir.set(-cfx * ny - cfz * nx, 0, -cfz * ny + cfx * nx)
     hero.position.addScaledVector(dir, SPEED * boost * mag * dt)
     const target = Math.atan2(dir.x, dir.z)
     let diff = target - facing
@@ -1168,6 +1279,11 @@ function tick(dt, render = true) {
     walkPhase += dt * (11 + 5 * (boost - 1)) * mag
     const hd = Math.atan2(Math.sin(facing - formHeading), Math.cos(facing - formHeading))
     formHeading += hd * Math.min(1, dt * 1.6)
+    // camera quay theo hướng nhân vật đang nhìn (như camera follow của Roblox). Đi lùi / quay lưng lại camera thì
+    // không quay theo để góc nhìn không bị đảo ngược.
+    const camDiff = wrapAngle(facing - camHeading)
+    const follow = 1 - THREE.MathUtils.smoothstep(Math.abs(camDiff), 1.6, 2.4)
+    camHeading = wrapAngle(camHeading + THREE.MathUtils.clamp(camDiff * CAM_FOLLOW * follow, -CAM_FOLLOW_MAX, CAM_FOLLOW_MAX) * dt)
   }
   stalls.forEach(s => pushOut(s, hero.position))
   hero.position.x = THREE.MathUtils.clamp(hero.position.x, -WALK_X, WALK_X)
@@ -1178,6 +1294,7 @@ function tick(dt, render = true) {
   heroRig.animate(walkPhase, moving ? Math.min(mag * boost, 1.5) / 1.1 : 0, t)
   updateCats(dt, t, moving)
   updateCk(dt, t)
+  updateIguana(dt, t)
   villages.update(t)
   castle.update(t)
   snow.update(dt, t, camera)
@@ -1188,6 +1305,8 @@ function tick(dt, render = true) {
   for (const s of stalls) {
     const dz = Math.abs(s.group.position.z - hero.position.z)
     s.group.visible = dz < VISIBLE_DIST
+    s.seller.root.visible = dz < 34
+    if (s.seller.root.visible) s.seller.animate(t, s.shop.rank * 1.7)
     if (!s.signLoaded && dz < SIGN_LOAD_DIST) loadSign(s)
     if (s.closed) s.closed.rotation.z = Math.sin(t * 1.4 + s.shop.rank) * 0.05
     else {
@@ -1201,17 +1320,13 @@ function tick(dt, render = true) {
   sun.target.position.set(hero.position.x, 0, hero.position.z)
   sun.position.set(hero.position.x - 14, 28, hero.position.z - 18)
   heroLight.position.set(hero.position.x, 2.6, hero.position.z + 0.8)
+  heroLight.intensity = themeDay ? 0 : 9
   updateLightPool()
   updateBulbs(t)
   sky.update(dt, t, camera)
 
-  // chỉ phụ thuộc phím trái/phải (theo thế giới) nên đi lùi không làm đảo chiều góc nhìn
-  const yawTarget = moving ? -THREE.MathUtils.clamp(dir.x, -1, 1) * CAM_YAW_MAX : 0
-  camYaw += (yawTarget - camYaw) * Math.min(1, dt * (moving ? 2.2 : 1.2))
-  const desired = hero.position.clone().add(camTmp.copy(CAMERA_OFFSET).applyAxisAngle(UP, camYaw))
-  camera.position.lerp(desired, Math.min(1, dt * (4 + boost)))
-  const aim = camTmp.set(0, 0, -9).applyAxisAngle(UP, camYaw)
-  camera.lookAt(hero.position.x + aim.x, 2.2, hero.position.z + aim.z)
+  camera.position.lerp(cameraWanted(camWanted), Math.min(1, dt * (4 + boost)))
+  camera.lookAt(hero.position.x + Math.sin(camHeading) * 9, 2.2, hero.position.z + Math.cos(camHeading) * 9)
   updateGates()
 
   // cổng "Xem thêm": đi qua thì mở ShopeeFood
@@ -1228,8 +1343,10 @@ function tick(dt, render = true) {
   }
 
   const near = nearestStall(hero.position)
-  const nearCastle = !joyEditing && Math.hypot(hero.position.x - FOUNTAIN.x, hero.position.z - FOUNTAIN.z) < CTRL_DIST
-  updateCtrl(nearCastle)
+  const nearCastle = Math.hypot(hero.position.x - FOUNTAIN.x, hero.position.z - FOUNTAIN.z) < CTRL_SHOW_DIST
+  ctrl3d.update(dt, t, camera, nearCastle)
+  if (nearCastle) $('hint').style.opacity = 0
+  checkTheme(performance.now())
   if (hero.position.z < MORE_GATE_Z - 0.8) showPanel('more', morePanel)
   else if (nearCastle) showPanel(null)
   else showPanel(near ? `shop-${near.shop.rank}` : null, near ? shopPanel(near) : null)
@@ -1253,9 +1370,9 @@ function resize() {
 }
 window.addEventListener('resize', resize)
 resize()
-camera.position.copy(hero.position).add(CAMERA_OFFSET)
+snapCamera()
 
-window.__court = { get picker() { return picker }, castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
+window.__court = { get picker() { return picker }, ctrl3d, iguana, applyTheme, setThemeMode, get camHeading() { return camHeading }, get themeDay() { return themeDay }, get facing() { return facing }, castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
 
 fetch('data/shops.json')
   .then(res => {
@@ -1275,4 +1392,5 @@ fetch('data/shops.json')
     $('sub').textContent = `Lỗi: ${error.message}`
   })
 
+applyTheme(wantDay())
 frame()

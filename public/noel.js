@@ -95,12 +95,15 @@ export function createSnowfall(scene, { count = 2200, width = 44, depth = 70, he
   const points = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 0.2, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.95, sizeAttenuation: true }))
   points.frustumCulled = false
   scene.add(points)
+  const fwd = new THREE.Vector3()
   const wrap = (v, center, size) => ((((v - center + size / 2) % size) + size) % size) - size / 2 + center
 
   function update(dt, t, camera) {
     const p = geometry.attributes.position.array
-    const cx = camera.position.x
-    const cz = camera.position.z - depth * 0.35
+    camera.getWorldDirection(fwd)
+    const len = Math.hypot(fwd.x, fwd.z) || 1
+    const cx = camera.position.x + (fwd.x / len) * depth * 0.35
+    const cz = camera.position.z + (fwd.z / len) * depth * 0.35
     for (let i = 0; i < count; i++) {
       p[i * 3 + 1] -= speed[i] * dt
       p[i * 3] += Math.sin(t * 0.7 + phase[i]) * 0.35 * dt

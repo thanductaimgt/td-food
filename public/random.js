@@ -178,7 +178,7 @@ export function createRandomPicker({ stalls, imgUrl, onGo, onOpen }) {
     if (state.spinning) return
     root.classList.remove('open')
   }
-  document.getElementById('rand-toggle').addEventListener('click', open)
+  document.getElementById('rand-toggle')?.addEventListener('click', open)
 
   return { open, close, refresh: () => root.classList.contains('open') && renderList(), candidates }
 }

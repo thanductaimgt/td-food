@@ -230,7 +230,7 @@ export function createCat(style) {
 
   // bảng tên nổi phía trên
   const tag = nameTag(style.name)
-  tag.position.y = (bodyY + 0.62 * hs) * S + 0.32
+  tag.position.y = (bodyY + 0.62 * hs) * S + 0.1
   root.add(tag)
 
   optimize(root)

@@ -17,10 +17,11 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Trạng thái mở cửa**: quán đóng cửa thì tắt đèn và treo bảng "ĐÓNG CỬA" (4 đèn đỏ quanh bảng).
   - Có server: gọi `/api/status` (đọc thật từ ShopeeFood, cache 5 phút).
   - Không có server (GitHub Pages): ước tính từ dữ liệu lưu trong `shops.json` (giờ mở/đóng cửa, và thời điểm mở lại `closedUntil` của quán đang đóng; quán không rõ thì không treo bảng). Chạy `npm run refresh:status` trước khi build để làm mới dữ liệu này.
-- **Điều khiển**: WASD / mũi tên / joystick; giữ phím lâu, Shift hoặc kéo joystick ra xa để chạy nhanh (tốc độ tăng gấp 3). Nút "Danh sách" (có ảnh quán, chấm mở/đóng) để nhảy tới quán. Đổi váy hồng / xanh băng.
-- **Joystick tuỳ chỉnh** (điện thoại): nút "Joystick" ở góc trên → kéo joystick tới chỗ thích, bấm "Xong"; vị trí được nhớ cho các lần sau ("Mặc định" để đặt lại).
+- **Điều khiển**: vuốt ở bất cứ đâu trên màn hình để chạy theo hướng vuốt (so với hướng camera nhìn); vuốt xa hơn điểm chạm ban đầu thì chạy nhanh (x3). Máy tính: WASD / mũi tên, giữ lâu hoặc Shift để chạy nhanh. **Camera bám theo hướng nhìn của nhân vật** (kiểu camera follow của Roblox): rẽ trái/phải thì camera quay theo; đi lùi thì camera không quay ngược.
 - **Menu quán**: lại gần quầy thì hiện bảng rất trong suốt để nhìn xuyên thấy nhân vật phía sau (camera không đổi góc). Nút **Chia sẻ** dùng menu chia sẻ của điện thoại (Web Share API), không hỗ trợ thì copy link.
-- **Bảng điều khiển ở Disneyland**: lại gần lâu đài thì hiện bảng trong suốt chứa Nhạc, Váy, Joystick, Random, Danh sách. Nút 🏰 Disneyland ở góc phải trên cùng đưa nhân vật về lâu đài (và mở bảng). Rẽ trái/phải thì camera nghiêng sang bên đó để nhìn quầy dễ hơn; đi lùi không đổi chiều góc nhìn.
+- **Bảng điều khiển 3D ở Disneyland**: lại gần lâu đài thì từ đỉnh tháp "chiếu" lên một bảng điều khiển 3D lơ lửng (hiệu ứng máy chiếu hologram) gồm Nhạc, Váy, Random quán, Danh sách quán, và đổi giao diện Tự động / Ban ngày / Ban đêm. Góc phải trên có nút 🏰 (về Disneyland và mở bảng) và 🔄 (tải lại trang).
+- **Theme sáng / tối**: mặc định trước 17h giờ Việt Nam là ban ngày, từ 17h là ban đêm. Lựa chọn trong bảng điều khiển được ưu tiên nhưng chỉ có hiệu lực trong ngày, sang ngày mới tự về chế độ tự động.
+- **Pet rồng Nam Mỹ** (iguana xanh lá) chạy theo nhân vật; **người bán hàng** (nam/nữ ngẫu nhiên) đứng sau mỗi quầy; ck mặc đồng phục tài xế ShopeeFood (mũ bảo hiểm cam, áo khoác bomber cam có dải phản quang, balo giữ nhiệt). Bảng tên dạng ô thoại có mũi nhọn chỉ vào đầu.
 - **Random quán** (nút 🎲 Random): quay ngẫu nhiên trong tất cả quán, hoặc tick chọn một số quán (có nút Chọn tất cả / Bỏ chọn hết / Chỉ quán đang mở). Chọn xong bấm "Đi tới quán" để nhân vật chạy tới quầy. Lựa chọn được nhớ trên máy; dùng `crypto.getRandomValues` nên kết quả không thiên vị.
 - **Cổng "XEM THÊM"** ở cuối phố: đi qua thì mở app ShopeeFood (`public/config.js`, chỉ mở app bình thường, không truyền vị trí). Trên điện thoại chuyển trang trực tiếp, trên máy tính mở tab mới; luôn có nút "Mở ShopeeFood" dự phòng.
 
@@ -49,7 +50,7 @@ Trang tĩnh nên không có `/api/status` thật: dùng bản ước tính theo 
 
 ## Cấu trúc
 
-`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
+`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `uniform.js` (đồng phục ShopeeFood) · `seller.js` (người bán) · `iguana.js` (pet rồng Nam Mỹ) · `controlpanel.js` (bảng điều khiển 3D) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
 
 ## Ghi nguồn
 

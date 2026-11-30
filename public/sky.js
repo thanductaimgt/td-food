@@ -226,5 +226,79 @@ export function createSky(scene, renderer) {
     }
   }
 
-  return { update, spin, moonDirection: moonPos.clone().normalize() }
+  // ---- bầu trời ban ngày: vòm xanh chuyển sắc, mặt trời, mây trôi ----
+  const dayGroup = new THREE.Group()
+  dayGroup.visible = false
+  scene.add(dayGroup)
+  const dayTex = (() => {
+    const c = document.createElement('canvas')
+    c.width = 8
+    c.height = 256
+    const g = c.getContext('2d')
+    const grad = g.createLinearGradient(0, 0, 0, 256)
+    grad.addColorStop(0, '#2f7fd8')
+    grad.addColorStop(0.35, '#5aa6ee')
+    grad.addColorStop(0.5, '#a9d4f8')
+    grad.addColorStop(0.58, '#e3f1ff')
+    grad.addColorStop(1, '#eef6ff')
+    g.fillStyle = grad
+    g.fillRect(0, 0, 8, 256)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+  const dayDome = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 24), new THREE.MeshBasicMaterial({ map: dayTex, side: THREE.BackSide, fog: false, depthWrite: false }))
+  dayDome.renderOrder = -10
+  dayGroup.add(dayDome)
+  const sunDir = new THREE.Vector3(-0.42, 0.55, -0.72).normalize()
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfffbe6, fog: false }))
+  sunDisc.position.copy(sunDir).multiplyScalar(R * 0.9)
+  const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffe9a8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0.8 }))
+  sunGlow.position.copy(sunDisc.position)
+  sunGlow.scale.setScalar(95)
+  dayGroup.add(sunDisc, sunGlow)
+  const cloudTex = (() => {
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 128
+    const g = c.getContext('2d')
+    const blobs = [[70, 78, 40], [112, 60, 46], [158, 70, 42], [196, 82, 32], [100, 88, 38], [150, 90, 36]]
+    for (const [x, y, r] of blobs) {
+      const grad = g.createRadialGradient(x, y, 0, x, y, r)
+      grad.addColorStop(0, 'rgba(255,255,255,0.95)')
+      grad.addColorStop(0.65, 'rgba(255,255,255,0.7)')
+      grad.addColorStop(1, 'rgba(255,255,255,0)')
+      g.fillStyle = grad
+      g.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+  const clouds = Array.from({ length: 11 }, (_, i) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, depthWrite: false, fog: false, transparent: true, opacity: 0.92 }))
+    const w = 60 + ((i * 37) % 50)
+    sp.scale.set(w, w * 0.5, 1)
+    dayGroup.add(sp)
+    return { sp, az: (i / 11) * Math.PI * 2 + (i % 3) * 0.2, el: 0.14 + ((i * 53) % 30) / 100, speed: 0.004 + (i % 4) * 0.0015 }
+  })
+
+  function setDay(day) {
+    dayGroup.visible = day
+    tilt.visible = !day
+    moonGroup.visible = !day
+    shootGroup.visible = !day
+  }
+  const baseUpdate = update
+  function updateAll(dt, t, camera) {
+    if (dayGroup.visible) {
+      dayGroup.position.copy(camera.position)
+      for (const c of clouds) {
+        c.az += dt * c.speed
+        c.sp.position.set(Math.sin(c.az) * Math.cos(c.el), Math.sin(c.el), -Math.cos(c.az) * Math.cos(c.el)).multiplyScalar(R * 0.85)
+      }
+    } else baseUpdate(dt, t, camera)
+  }
+
+  return { update: updateAll, setDay, spin, moonDirection: moonPos.clone().normalize(), sunDirection: sunDir }
 }
