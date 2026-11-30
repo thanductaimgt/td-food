@@ -2,16 +2,25 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ee4d2d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Food Court" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <title>Quán gần Vincom Đồng Khởi</title>
   <style>
     :root { --accent: #ee4d2d; --bg: #f6f6f6; --card: #fff; --muted: #777; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: #222; }
-    header { background: var(--accent); color: #fff; padding: 16px; }
+    header { background: var(--accent); color: #fff; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; }
     header h1 { margin: 0 0 4px; font-size: 18px; }
     header p { margin: 0; font-size: 13px; opacity: .9; }
-    main { max-width: 720px; margin: 0 auto; padding: 12px; }
+    main { max-width: 720px; margin: 0 auto; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+    #install { display: none; background: #fff3e0; border: 1px solid #ffcc80; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
+    #install button { margin-left: 6px; font-size: 12px; padding: 2px 8px; }
     .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
     select, button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #ccc; background: #fff; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -36,6 +45,7 @@
     <p>72 Lê Thánh Tôn, Bến Nghé, Quận 1, TP.HCM · dữ liệu từ ShopeeFood (demo)</p>
   </header>
   <main>
+    <div id="install">Cài như app: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>. <button id="install-close">Đóng</button></div>
     <div class="bar">
       <label>Bán kính
         <select id="radius">
@@ -109,6 +119,15 @@
     })
     $('radius').addEventListener('change', load)
     $('reload').addEventListener('click', load)
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    if (isIos && !standalone && !localStorage.getItem('hideInstallHint')) $('install').style.display = 'block'
+    $('install-close').addEventListener('click', () => {
+      localStorage.setItem('hideInstallHint', '1')
+      $('install').style.display = 'none'
+    })
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
     load()
   </script>
 </body>

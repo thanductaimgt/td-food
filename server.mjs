@@ -20,6 +20,9 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
 }
 
 const cache = new Map() // districtId -> { at, shops }
@@ -50,7 +53,13 @@ async function crawl(districtId) {
   if (crawlTimes.length >= CRAWL_LIMIT_PER_MIN) throw new Error('Đang gọi ShopeeFood quá nhiều, thử lại sau 1 phút')
   crawlTimes.push(now)
 
-  const shops = await fetchDistrictShops({ districtId })
+  let shops
+  try {
+    shops = await fetchDistrictShops({ districtId })
+  } catch {
+    await new Promise(resolve => setTimeout(resolve, 3000))
+    shops = await fetchDistrictShops({ districtId }) // thử lại một lần
+  }
   const entry = { at: Date.now(), shops }
   cache.set(districtId, entry)
   await fs.mkdir(DATA_DIR, { recursive: true })
@@ -125,7 +134,10 @@ async function serveStatic(pathname, res) {
   }
   try {
     const body = await fs.readFile(file)
-    res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' })
+    res.writeHead(200, {
+      'content-type': MIME[path.extname(file)] || 'application/octet-stream',
+      ...(rel === 'sw.js' ? { 'cache-control': 'no-cache' } : {}),
+    })
     res.end(body)
   } catch {
     res.writeHead(404).end('Not found')

@@ -1,0 +1,17 @@
+{
+  "name": "Food Court - Quán gần Vincom Đồng Khởi",
+  "short_name": "Food Court",
+  "description": "Demo chọn quán ShopeeFood gần Vincom Center Đồng Khởi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ee4d2d",
+  "theme_color": "#ee4d2d",
+  "lang": "vi",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

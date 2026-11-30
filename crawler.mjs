@@ -46,7 +46,11 @@ export async function fetchDistrictShops({ districtId, timeoutMs = 60000 }) {
     const shops = new Map()
     let ids = []
     let finish
-    const finished = new Promise(resolve => (finish = resolve))
+    let fail
+    const finished = new Promise((resolve, reject) => {
+      finish = resolve
+      fail = reject
+    })
 
     await page.route('**/api/delivery/get_browsing_ids', async route => {
       const body = JSON.parse(route.request().postData() || '{}')
@@ -55,7 +59,7 @@ export async function fetchDistrictShops({ districtId, timeoutMs = 60000 }) {
       })
       ids = ((await parse(res))?.reply?.delivery_ids || []).slice(0, MAX_SHOPS)
       await route.fulfill({ response: res })
-      if (!ids.length) finish()
+      if (!ids.length) fail(new Error(`ShopeeFood không trả danh sách quán (HTTP ${res.status()}), có thể đang bị chặn tạm thời`))
     })
 
     await page.route('**/api/delivery/get_browsing_infos', async route => {
@@ -82,7 +86,9 @@ export async function fetchDistrictShops({ districtId, timeoutMs = 60000 }) {
         setTimeout(() => reject(new Error('Hết thời gian chờ dữ liệu từ ShopeeFood')), timeoutMs),
       ),
     ])
-    return [...shops.values()].filter(s => s.lat != null && s.lng != null)
+    const result = [...shops.values()].filter(s => s.lat != null && s.lng != null)
+    if (!result.length) throw new Error('ShopeeFood không trả thông tin quán')
+    return result
   } finally {
     await browser.close()
   }
