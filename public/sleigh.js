@@ -163,7 +163,7 @@ export function createSleigh() {
   root.add(bubble)
 
   // trạng thái chuyến bay
-  const state = { active: false, t: 0, dir: 1, x0: 0, z: 0, y: 0, shouted: false, nextIn: 14, onShout: null, speed: 12, span: 90, shoutT: 0 }
+  const state = { active: false, t: 0, dir: 1, x0: 0, z: 0, y: 0, shouted: false, nextIn: 14, onShout: null, speed: 12, span: 90, shoutT: 0, shoutDur: 4.6 }
   root.visible = false
 
   function start(heroPos) {
@@ -200,7 +200,7 @@ export function createSleigh() {
     }
     if (state.shouted) {
       state.shoutT += dt
-      bubble.material.opacity = THREE.MathUtils.clamp(Math.min(state.shoutT * 4, (2.8 - state.shoutT) * 3), 0, 1)
+      bubble.material.opacity = THREE.MathUtils.clamp(Math.min(state.shoutT * 4, (state.shoutDur - state.shoutT) * 3), 0, 1)
     }
     bubble.position.set(0, 4.8, 0)
     if (state.t * state.speed > state.span + 6) {

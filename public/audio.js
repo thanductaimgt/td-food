@@ -1,6 +1,8 @@
 // Nhạc nền Noel tổng hợp bằng WebAudio (không cần file âm thanh):
 // Jingle Bells + We Wish You a Merry Christmas (đều là nhạc dân gian/phổ thông, không bản quyền),
-// âm hộp nhạc + chuông xe trượt tuyết + hợp âm nền, cùng tiếng "hô hô hô" của ông già Noel.
+// âm hộp nhạc + chuông xe trượt tuyết + hợp âm nền. Tiếng "hô hô hô" của ông già Noel dùng đoạn âm thanh thật
+// (audio/hohoho.mp3, nguồn: kênh YouTube "Royalty Beat SFX", video "Free Santa Sound Effect | Ho Ho Ho Merry Christmas",
+// được tác giả đăng là royalty free); nếu không tải được thì dùng giọng tổng hợp.
 const hz = m => 440 * Math.pow(2, (m - 69) / 12)
 const BEAT = 0.5 // giây mỗi phách
 
@@ -53,6 +55,8 @@ export function createAudio() {
   let musicBus = null
   let reverbIn = null
   let noiseBuf = null
+  let hohoBuf = null
+  let hohoLoading = null
   let timer = null
   let muted = localStorage.getItem('mute') === '1'
   let cursor = 0
@@ -86,6 +90,7 @@ export function createAudio() {
       reverbIn.connect(conv)
       conv.connect(wet)
       wet.connect(master)
+      loadHohoho()
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
       const nd = noiseBuf.getChannelData(0)
       for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1
@@ -215,9 +220,42 @@ export function createAudio() {
     listeners.forEach(fn => fn(!!timer && !muted))
   }
 
-  // "Hô hô hô!" – giọng trầm: sóng răng cưa lọc qua hai dải formant nguyên âm "ô" + hơi thở "h"
+  // tải sẵn đoạn "hô hô hô" thật ngay khi bật âm thanh
+  function loadHohoho() {
+    if (hohoLoading) return hohoLoading
+    hohoLoading = fetch('audio/hohoho.mp3')
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('không tải được'))))
+      .then(b => ctx.decodeAudioData(b))
+      .then(buf => {
+        hohoBuf = buf
+      })
+      .catch(() => {})
+    return hohoLoading
+  }
+
+  function playHohohoSample() {
+    const t0 = ctx.currentTime + 0.03
+    const dur = hohoBuf.duration
+    musicBus.gain.cancelScheduledValues(t0)
+    musicBus.gain.setTargetAtTime(0.18, t0, 0.15)
+    musicBus.gain.setTargetAtTime(0.55, t0 + dur + 0.1, 0.5)
+    const src = ctx.createBufferSource()
+    src.buffer = hohoBuf
+    const g = ctx.createGain()
+    g.gain.value = 0.75
+    src.connect(g)
+    g.connect(master)
+    const send = ctx.createGain()
+    send.gain.value = 0.18
+    g.connect(send)
+    send.connect(reverbIn)
+    src.start(t0)
+  }
+
+  // "Hô hô hô!": đoạn âm thanh thật; nếu chưa tải được thì dùng giọng trầm tổng hợp
   function hohoho() {
     if (muted || !ensure()) return
+    if (hohoBuf) return playHohohoSample()
     const t0 = ctx.currentTime + 0.05
     musicBus.gain.cancelScheduledValues(t0)
     musicBus.gain.setTargetAtTime(0.2, t0, 0.15)
@@ -309,5 +347,9 @@ export function createAudio() {
     isOn: () => !!timer && !muted,
     onChange: fn => listeners.push(fn),
     hohoho,
+    // thời lượng đoạn "hô hô hô" (giây), để căn bong bóng chat
+    get hohoDuration() {
+      return hohoBuf ? hohoBuf.duration : 1.9
+    },
   }
 }

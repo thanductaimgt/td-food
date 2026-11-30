@@ -14,13 +14,13 @@ import { nameTag } from './nametag.js'
 import { createVillages } from './village.js'
 import { createSnowfall, snowGroundTexture, snowCap, xmasTree, giftStack, candyCane, snowman, wreath, garland, stripedMaterial, santaHat } from './noel.js'
 
-const PAIR_SPACING = 6.2
+const PAIR_SPACING = 7.4 // khoảng cách giữa hai quầy liền kề (rộng hơn để biển hiệu không che nhau)
 const STREET_X = 9.2 // khoảng cách từ tim đường tới tâm mỗi quầy
-const STALL_TURN = 0.45 // xoay quầy nghiêng về phía người chơi để đọc được bảng tên
+const STALL_TURN = 0.6 // xoay quầy nghiêng về phía người chơi để đọc được bảng tên
 const START_Z = -8
 const WALK_X = 6.1
 const SPEED = 6
-const BOOST_MAX = 1.9
+const BOOST_MAX = 3.0
 const BOOST_KEY_HOLD = 1.0 // giữ phím di chuyển quá số giây này thì chạy nhanh
 const BOOST_JOY = 1.35 // kéo joystick quá 1.35 lần bán kính thì chạy nhanh
 const MAX_Z = 18
@@ -41,6 +41,13 @@ const canvas = $('c')
 // ---------- scene ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 const IS_MOBILE = window.matchMedia('(pointer: coarse)').matches
+// Biển hiệu quán: lớn hơn và nghiêng về phía camera; trên điện thoại phóng to thêm cho dễ đọc
+const SIGN_SCALE = IS_MOBILE ? 1.3 : 1.05
+const SIGN_W = 5.0 * SIGN_SCALE
+const SIGN_H = 1.6 * SIGN_SCALE
+const SIGN_TILT = -0.28
+const SIGN_BOTTOM = 2.95
+const SIGN_CY = SIGN_BOTTOM + SIGN_H / 2
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.5 : 2))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -65,7 +72,10 @@ const snow = createSnowfall(scene)
 const sleigh = createSleigh()
 scene.add(sleigh.root)
 const audio = createAudio()
-sleigh.state.onShout = () => audio.hohoho()
+sleigh.state.onShout = () => {
+  sleigh.state.shoutDur = Math.max(2.8, audio.hohoDuration + 0.2) // bong bóng chat hiện suốt tiếng cười
+  audio.hohoho()
+}
 const heroLight = new THREE.PointLight(0xffe2b8, 9, 9, 2)
 scene.add(heroLight)
 const lightPool = Array.from({ length: 4 }, () => {
@@ -209,7 +219,7 @@ function buildGate({ z, half, height, title, subtitle, color, trim, stripe, port
   return g
 }
 
-buildGate({ z: START_GATE_Z, half: 12.5, height: 5.0, title: 'CHỢ ĐÊM CK IU MIMI 😘', subtitle: '🎄 Giáng sinh an lành · đi xa dần = ưu tiên thấp dần ❄', color: 0xb3202e, trim: 0xffc83d, stripe: '#d62839' })
+buildGate({ z: START_GATE_Z, half: 12.5, height: 5.0, title: 'CHỢ ĐÊM CK IU MIMI 😘', subtitle: '🎄 Giáng sinh an lành ❄', color: 0xb3202e, trim: 0xffc83d, stripe: '#d62839' })
 // cổng "xem thêm": màu ShopeeFood (cam) + phong cách Noel
 const moreGate = buildGate({ z: MORE_GATE_Z, half: 6.8, height: 5.0, title: 'ShopeeFood', subtitle: '🎁 Xem thêm quán · đi qua cổng để mở app', color: 0xee4d2d, trim: 0xfff1d6, stripe: '#ee4d2d', portal: true })
 
@@ -317,24 +327,26 @@ function drawSign(g, w, h, shop, color, img) {
   g.fillRect(0, 0, w, h)
   g.fillStyle = '#fffaf0'
   g.beginPath()
-  g.roundRect(14, 14, w - 28, h - 28, 28)
+  g.roundRect(16, 16, w - 32, h - 32, 34)
   g.fill()
   // viền neon phát sáng
   g.save()
   g.strokeStyle = lighten(color, 0.55)
   g.shadowColor = lighten(color, 0.3)
-  g.shadowBlur = 22
-  g.lineWidth = 8
+  g.shadowBlur = 26
+  g.lineWidth = 10
   g.beginPath()
-  g.roundRect(10, 10, w - 20, h - 20, 30)
+  g.roundRect(12, 12, w - 24, h - 24, 36)
   g.stroke()
   g.stroke()
   g.restore()
   // ảnh quán (hình vuông bo góc)
-  const px = 30, py = 30, ps = 180
+  const ps = h - 64
+  const px = 32
+  const py = 32
   g.save()
   g.beginPath()
-  g.roundRect(px, py, ps, ps, 22)
+  g.roundRect(px, py, ps, ps, 26)
   g.clip()
   if (img) g.drawImage(img, px, py, ps, ps)
   else {
@@ -346,32 +358,33 @@ function drawSign(g, w, h, shop, color, img) {
   // số thứ tự ưu tiên
   g.fillStyle = hex(color)
   g.beginPath()
-  g.arc(px + 12, py + 12, 34, 0, Math.PI * 2)
+  g.arc(px + 14, py + 14, 44, 0, Math.PI * 2)
   g.fill()
   g.strokeStyle = '#fff'
-  g.lineWidth = 4
+  g.lineWidth = 5
   g.stroke()
   g.fillStyle = '#fff'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.font = `bold ${shop.rank > 99 ? 24 : 28}px system-ui, sans-serif`
-  g.fillText(`#${shop.rank}`, px + 12, py + 14)
-  // tên + loại món
+  g.font = `bold ${shop.rank > 99 ? 30 : 38}px system-ui, sans-serif`
+  g.fillText(`#${shop.rank}`, px + 14, py + 16)
+  // tên (to, tối đa 2 dòng) + loại món
+  const tx = px + ps + 36
   g.textAlign = 'left'
-  g.fillStyle = '#3b2a20'
-  g.font = 'bold 50px system-ui, sans-serif'
-  wrapText(g, shop.name.split(' - ')[0], 238, 92, 490, 56, 2)
-  g.fillStyle = '#8a6d5a'
-  g.font = '34px system-ui, sans-serif'
-  g.fillText(shop.typeLabel, 238, 196)
+  g.fillStyle = '#2f2118'
+  g.font = 'bold 76px system-ui, sans-serif'
+  wrapText(g, shop.name.split(' - ')[0], tx, 104, w - tx - 40, 82, 2)
+  g.fillStyle = '#7a5d4a'
+  g.font = '46px system-ui, sans-serif'
+  g.fillText(shop.typeLabel, tx, h - 62)
 }
 
 function signTexture(shop, color) {
   const c = document.createElement('canvas')
-  c.width = 768
-  c.height = 240
+  c.width = 1000
+  c.height = 320
   const g = c.getContext('2d')
-  drawSign(g, 768, 240, shop, color, null)
+  drawSign(g, 1000, 320, shop, color, null)
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 4
@@ -380,7 +393,7 @@ function signTexture(shop, color) {
     img.crossOrigin = 'anonymous'
     img.referrerPolicy = 'no-referrer'
     img.onload = () => {
-      drawSign(g, 768, 240, shop, color, img)
+      drawSign(g, 1000, 320, shop, color, img)
       tex.needsUpdate = true
     }
     img.src = imgUrl(shop.image, 200)
@@ -467,30 +480,33 @@ function buildStall(shop) {
 
   // bảng tên: texture tạo khi lại gần để tiết kiệm bộ nhớ
   const signMats = [0, 1, 2, 3, 4, 5].map(k => (k === 4 ? new THREE.MeshBasicMaterial({ color }) : std(color)))
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.3, 0.2), signMats)
-  sign.position.set(0, 3.55, 0.2)
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(SIGN_W, SIGN_H, 0.2), signMats)
+  sign.position.set(0, SIGN_CY, 0.2)
+  sign.rotation.x = SIGN_TILT
 
   // mô hình món trên nóc + món nhỏ trên quầy
   const prop = buildProp(shop.type, shop.brand)
   prop.scale.setScalar(1.55)
-  prop.position.set(0, 4.15, 0.2)
+  prop.position.set(0, SIGN_CY + SIGN_H / 2 + 0.12, 0.05)
   const mini = buildProp(shop.type, shop.brand)
   mini.scale.setScalar(0.5)
   mini.position.set(1.4, 1.15, 1.75)
 
   // quầng sáng sau bảng hiệu (như biển đèn ban đêm)
   const halo = new THREE.Mesh(
-    new THREE.PlaneGeometry(7, 3.4),
+    new THREE.PlaneGeometry(SIGN_W * 1.45, SIGN_H * 2.2),
     new THREE.MeshBasicMaterial({ map: haloTexture(), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
   )
-  halo.position.set(0, 3.55, 0.04)
+  halo.position.set(0, SIGN_CY, 0.04)
+  halo.rotation.x = SIGN_TILT
 
   // tuyết đọng trên mái hiên và bảng hiệu
   const awnSnow = snowCap(4.1, 1.7, 0.07)
   awnSnow.position.set(0, 2.76, 1.0)
   awnSnow.rotation.x = 0.28
-  const signSnow = snowCap(3.8, 0.4, 0.07)
-  signSnow.position.set(0, 4.22, 0.2)
+  const signSnow = snowCap(SIGN_W * 0.9, 0.42, 0.07)
+  signSnow.position.set(0, SIGN_CY + (SIGN_H / 2) * Math.cos(SIGN_TILT) + 0.02, 0.2 + (SIGN_H / 2) * Math.sin(SIGN_TILT))
+  signSnow.rotation.x = SIGN_TILT
 
   halo.userData.keep = true // quầng sáng đổi độ sáng theo thời gian, không gộp
   group.add(body, counter, counterFront, awning, sign, halo, prop, mini, awnSnow, signSnow)
@@ -563,11 +579,16 @@ function renderSub() {
 const STALL_BULBS = (() => {
   const pts = []
   for (let i = 0; i < 7; i++) pts.push([-2.3 + (i * 4.6) / 6, 2.24, 2.5]) // mép mái hiên
-  for (let i = 0; i < 9; i++) {
-    const x = -2.0 + i * 0.5
-    pts.push([x, 4.25, 0.33], [x, 2.88, 0.33]) // viền trên và dưới bảng tên
+  // viền bảng tên: toạ độ trong hệ của bảng (đã xoay nghiêng quanh tâm)
+  const onSign = (x, y) => {
+    const v = new THREE.Vector3(x, y, 0.13).applyAxisAngle(new THREE.Vector3(1, 0, 0), SIGN_TILT)
+    return [v.x, SIGN_CY + v.y, 0.2 + v.z]
   }
-  ;[-1, 1].forEach(sx => [-0.28, 0.28].forEach(dy => pts.push([sx * 2.1, 3.55 + dy, 0.33])))
+  for (let i = 0; i < 11; i++) {
+    const x = -SIGN_W / 2 + 0.25 + (i * (SIGN_W - 0.5)) / 10
+    pts.push(onSign(x, SIGN_H / 2 - 0.05), onSign(x, -SIGN_H / 2 + 0.05)) // viền trên và dưới
+  }
+  ;[-1, 1].forEach(sx => [-0.28, 0.28].forEach(k => pts.push(onSign(sx * (SIGN_W / 2 - 0.05), k * SIGN_H))))
   return pts
 })()
 const CLOSED_LAMPS = [[-1.3, 1.2, 2.75], [1.3, 1.2, 2.75], [-1.3, 2.15, 2.75], [1.3, 2.15, 2.75]] // 4 đèn đỏ quanh bảng đóng cửa
@@ -725,7 +746,7 @@ const cats = CAT_STYLES.map((style, i) => {
 
 // "ck iu mimi 😘": shipper ShopeeFood chạy theo nhân vật chính
 const ckRig = createCk()
-const CK_OFFSET = [2.9, -1.5]
+const CK_OFFSET = [3.0, 0.5]
 ckRig.root.position.set(CK_OFFSET[0], 0, SPAWN_Z + CK_OFFSET[1])
 scene.add(ckRig.root)
 const ck = { rig: ckRig, phase: 0, facing: 0 }

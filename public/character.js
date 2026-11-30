@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { santaHat } from './noel.js'
+import { santaHat, stripedMaterial } from './noel.js'
 import { optimize } from './optimize.js'
 
 // Nhân vật nữ chibi: váy hồng nhạt hoặc xanh băng, tóc nâu dài uốn lượn, giày trắng.
@@ -91,6 +91,20 @@ export function createHero() {
     return arm
   })
 
+  // cây gậy bida vằn trắng đỏ (kẹo gậy Noel) cầm ở tay phải
+  const cue = new THREE.Group()
+  cue.position.set(0, -0.55, 0.02)
+  cue.rotation.set(0.85, 0, 0.14)
+  add(cue, new THREE.CylinderGeometry(0.03, 0.055, 2.0, 14), stripedMaterial(14), { y: 0.55 })
+  add(cue, new THREE.CylinderGeometry(0.034, 0.034, 0.12, 12), mat(0xffd54f, { metalness: 0.6, roughness: 0.3 }), { y: 1.5 }) // đầu nối vàng
+  add(cue, new THREE.CylinderGeometry(0.029, 0.034, 0.06, 12), mat(0x3a86ff), { y: 1.59 }) // đầu gậy bôi phấn xanh
+  add(cue, new THREE.CylinderGeometry(0.06, 0.058, 0.12, 12), mat(0xb3202e), { y: -0.48 }) // đuôi gậy
+  add(cue, new THREE.TorusGeometry(0.06, 0.018, 6, 14), mat(0xffd54f, { metalness: 0.6 }), { y: -0.34, rx: Math.PI / 2 })
+  ;[-1, 1].forEach(sx => add(cue, new THREE.SphereGeometry(1, 10, 8), mat(0xd62839), { x: sx * 0.07, y: 0.22, z: 0.05, sx: 0.07, sy: 0.04, sz: 0.04, rz: sx * 0.3 })) // nơ đỏ ở chỗ cầm
+  add(cue, new THREE.SphereGeometry(0.035, 8, 8), mat(0xd62839), { y: 0.22, z: 0.05 })
+  arms[0].add(cue)
+  arms[0].rotation.x = -0.55
+
   // đầu + khuôn mặt
   const head = new THREE.Group()
   head.position.y = 2.12
@@ -164,7 +178,7 @@ export function createHero() {
     const swing = Math.sin(phase) * 0.75 * move01
     legs[0].rotation.x = swing
     legs[1].rotation.x = -swing
-    arms[0].rotation.x = -swing * 0.8
+    arms[0].rotation.x = -0.55 - swing * 0.12 // tay cầm gậy ít đung đưa
     arms[1].rotation.x = swing * 0.8
     skirt.rotation.z = Math.sin(phase * 0.5) * 0.05 * move01
     backHair.rotation.x = 0.04 + Math.abs(Math.cos(phase)) * 0.07 * move01 + Math.sin(t * 1.6) * 0.012

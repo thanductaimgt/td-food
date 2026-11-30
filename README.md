@@ -7,7 +7,9 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Phố ẩm thực 3D** (Three.js): quán xếp hai bên phố, quán ưu tiên cao ở gần cổng. Mỗi quầy có mô hình món theo loại (gà rán, cháo, trà sữa, phá lấu, sushi...), bảng hiệu có ảnh quán, quầng sáng neon và dây đèn nhấp nháy.
 - **Mùa Noel**: tuyết rơi + sàn tuyết, tuyết đọng trên mái quầy, cổng chào đỏ vàng và cổng "ShopeeFood" (cam) trang trí Noel (mũ ông già Noel, vòng hoa, dây lá thông có đèn, quà, kẹo gậy, thông). Dọc phố có thông nhỏ, quà, kẹo gậy, người tuyết ở các khe giữa quầy, hàng thông có đèn nháy phía sau và dây đèn giăng ngang phố.
 - **Lâu đài Disneyland** giữa hồ phun nước cầu vồng (đèn màu, cửa sổ sáng) ở quảng trường đầu phố.
-- **Xe chó kéo ông già Noel** bay ngang qua phố thỉnh thoảng (khoảng 40–80 giây một lần, lần đầu sau ~14 giây), kèm tiếng "hô hô hô" và bong bóng chat.
+- **Biển hiệu quán** lớn, nghiêng về phía camera (phóng to thêm trên điện thoại), các quầy cách nhau xa hơn để biển hiệu không che nhau.
+- Nhân vật chính cầm **cây gậy bida vằn trắng đỏ** theo chủ đề Noel.
+- **Xe chó kéo ông già Noel** bay ngang qua phố thỉnh thoảng (khoảng 40–80 giây một lần, lần đầu sau ~14 giây), kèm tiếng "hô hô hô" (đoạn âm thanh thật `public/audio/hohoho.mp3`) và bong bóng chat.
 - **Nhạc nền Noel** tổng hợp bằng WebAudio (Jingle Bells + We Wish You a Merry Christmas, không cần file âm thanh); bật ở lần chạm / bấm phím đầu tiên, nút "Nhạc" để tắt/bật.
 - Nhân vật chính **"vk iu mimi 😘"** và **"ck iu mimi 😘"** (shipper ShopeeFood: mũ bảo hiểm và đồng phục cam, tay xách túi giữ nhiệt giao hàng) chạy theo; cùng 6 chú mèo, tất cả đội mũ/quàng khăn Noel.
 - **Cảnh quanh chợ**: làng quê hẻo lánh phủ tuyết — đồi tuyết ở chân trời, các cụm nhà sáng đèn (cửa sổ phát sáng, khói bếp), rừng thông thưa (`village.js`).
@@ -15,7 +17,7 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Trạng thái mở cửa**: quán đóng cửa thì tắt đèn và treo bảng "ĐÓNG CỬA" (4 đèn đỏ quanh bảng).
   - Có server: gọi `/api/status` (đọc thật từ ShopeeFood, cache 5 phút).
   - Không có server (GitHub Pages): ước tính từ dữ liệu lưu trong `shops.json` (giờ mở/đóng cửa, và thời điểm mở lại `closedUntil` của quán đang đóng; quán không rõ thì không treo bảng). Chạy `npm run refresh:status` trước khi build để làm mới dữ liệu này.
-- **Điều khiển**: WASD / mũi tên / joystick; giữ phím lâu, Shift hoặc kéo joystick ra xa để chạy nhanh. Nút "Danh sách" (có ảnh quán, chấm mở/đóng) để nhảy tới quán. Đổi váy hồng / xanh băng.
+- **Điều khiển**: WASD / mũi tên / joystick; giữ phím lâu, Shift hoặc kéo joystick ra xa để chạy nhanh (tốc độ tăng gấp 3). Nút "Danh sách" (có ảnh quán, chấm mở/đóng) để nhảy tới quán. Đổi váy hồng / xanh băng.
 - **Joystick tuỳ chỉnh** (điện thoại): nút "Joystick" ở góc trên → kéo joystick tới chỗ thích, bấm "Xong"; vị trí được nhớ cho các lần sau ("Mặc định" để đặt lại).
 - **Menu quán**: lại gần quầy thì hiện bảng rất trong suốt để nhìn xuyên thấy nhân vật phía sau (camera không đổi góc). Nút **Chia sẻ** dùng menu chia sẻ của điện thoại (Web Share API), không hỗ trợ thì copy link.
 - **Cổng "XEM THÊM"** ở cuối phố: đi qua thì mở app ShopeeFood (`public/config.js`, chỉ mở app bình thường, không truyền vị trí). Trên điện thoại chuyển trang trực tiếp, trên máy tính mở tab mới; luôn có nút "Mở ShopeeFood" dự phòng.
@@ -46,3 +48,8 @@ Trang tĩnh nên không có `/api/status` thật: dùng bản ước tính theo 
 ## Cấu trúc
 
 `court.js` (cảnh, quầy, đèn, điều khiển) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
+
+## Ghi nguồn
+
+- Tiếng "hô hô hô": đoạn "Free Santa Sound Effect | Ho Ho Ho Merry Christmas" của kênh YouTube **Royalty Beat SFX** (tác giả ghi là royalty free), chỉ lấy phần âm thanh (mono, mp3).
+- Hình ảnh quán: lấy từ ShopeeFood (hotlink), thuộc về các quán / ShopeeFood.
