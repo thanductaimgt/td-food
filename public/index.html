@@ -24,7 +24,7 @@
     #hud .btns .primary { background: var(--accent); border-color: var(--accent); color: #1b0f0a; font-weight: 600; }
     #boost { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(255,122,89,.92); color: #1b0f0a; font-weight: 700; font-size: 12px; padding: 4px 12px; border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none; }
     #hint { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--glass); color: var(--text); font-size: 13px; padding: 6px 12px; border-radius: 14px; pointer-events: none; transition: opacity .4s; text-align: center; width: max-content; max-width: calc(100vw - 32px); }
-    #panel { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; background: rgba(14, 18, 44, .62); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
+    #panel { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; background: rgba(14, 18, 44, .3); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); text-shadow: 0 1px 3px rgba(0,0,0,.9); touch-action: manipulation; border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
     #panel h2 { margin: 0 0 4px; font-size: 16px; }
     #panel p { margin: 4px 0; font-size: 13px; color: var(--muted); }
     #panel .rank { color: var(--accent); }
@@ -33,7 +33,7 @@
     #panel .chip.open { background: rgba(60, 190, 110, .25); color: #7dffb0; }
     #panel .chip.closed { background: rgba(230, 60, 60, .28); color: #ff9a9a; }
     #panel .row { display: flex; gap: 8px; margin-top: 10px; }
-    #panel a, #panel button { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none; cursor: pointer; }
+    #panel a, #panel button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none; cursor: pointer; }
     #panel a.primary { background: var(--accent); color: #1b0f0a; font-weight: 600; }
     #list { position: fixed; top: calc(64px + env(safe-area-inset-top)); right: 12px; width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: rgba(14, 18, 44, .92); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
     #list.open { display: block; }

@@ -2,13 +2,16 @@ import * as THREE from 'three'
 import { buildProp, TYPE_COLORS } from './props.js'
 import { createHero } from './character.js'
 import { createCat, CAT_STYLES } from './cats.js'
-import { LOCATION, buildMoreUrl } from './config.js'
+import { MORE_URL } from './config.js'
 import { loadStatuses, describeSource } from './status.js'
 import { createSky } from './sky.js'
 import { createCastle } from './castle.js'
 import { createSleigh } from './sleigh.js'
 import { createAudio } from './audio.js'
 import { optimize } from './optimize.js'
+import { createCk } from './ck.js'
+import { nameTag } from './nametag.js'
+import { createVillages } from './village.js'
 import { createSnowfall, snowGroundTexture, snowCap, xmasTree, giftStack, candyCane, snowman, wreath, garland, stripedMaterial, santaHat } from './noel.js'
 
 const PAIR_SPACING = 6.2
@@ -44,9 +47,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0x070b22)
-scene.fog = new THREE.Fog(0x0a1030, 38, 100)
+scene.fog = new THREE.Fog(0x0a1030, 60, 240)
 
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200)
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500)
 const CAMERA_OFFSET = new THREE.Vector3(0, 7.2, 11)
 
 scene.add(new THREE.HemisphereLight(0x9aa8f5, 0x3a3450, 0.85))
@@ -57,6 +60,7 @@ Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, n
 scene.add(sun, sun.target)
 
 const sky = createSky(scene, renderer)
+const villages = createVillages(scene)
 const snow = createSnowfall(scene)
 const sleigh = createSleigh()
 scene.add(sleigh.root)
@@ -85,7 +89,7 @@ function canvasTexture(w, h, draw) {
 const hex = n => '#' + n.toString(16).padStart(6, '0')
 
 // nền: cỏ + đường gạch dài
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), std(0xd9e6f4, { roughness: 1 })) // nền tuyết
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), std(0xd9e6f4, { roughness: 1 })) // nền tuyết
 grass.rotation.x = -Math.PI / 2
 grass.position.y = -0.02
 grass.receiveShadow = true
@@ -542,7 +546,7 @@ function applyStatuses(map, info) {
     const dot = document.querySelector(`[data-dot="${st.shop.rank}"]`)
     if (dot) dot.className = `dot ${st.status ? (st.status.isOpen ? 'on' : 'off') : ''}`
   })
-  activeKey = null // vẽ lại panel nếu đang mở
+  if (activeKey?.startsWith('shop-')) activeKey = null // vẽ lại panel quán nếu đang mở (không đụng panel cổng)
   renderSub()
 }
 
@@ -694,6 +698,9 @@ function updateLightPool() {
 const heroRig = createHero()
 const hero = heroRig.root
 hero.position.set(0, 0, SPAWN_Z)
+const heroTag = nameTag('vk iu mimi 😘', { width: 1.55, height: 0.34, fontSize: 34 })
+heroTag.position.y = 2.85
+hero.add(heroTag)
 scene.add(hero)
 
 let dressName = localStorage.getItem('dress') === 'ice' ? 'ice' : 'pink'
@@ -715,6 +722,13 @@ const cats = CAT_STYLES.map((style, i) => {
   scene.add(rig.root)
   return { rig, offset: CAT_OFFSETS[i], phase: i * 1.3, facing: 0 }
 })
+
+// "ck iu mimi 😘": shipper ShopeeFood chạy theo nhân vật chính
+const ckRig = createCk()
+const CK_OFFSET = [2.9, -1.5]
+ckRig.root.position.set(CK_OFFSET[0], 0, SPAWN_Z + CK_OFFSET[1])
+scene.add(ckRig.root)
+const ck = { rig: ckRig, phase: 0, facing: 0 }
 
 // ---------- input ----------
 const keys = new Set()
@@ -938,9 +952,14 @@ const shopPanel = stall => () => {
 
 const morePanel = () => `
   <h2>Xem thêm quán trên ShopeeFood</h2>
-  <p>Vị trí: <b>${esc(LOCATION.name)}</b></p>
   <p>Nếu app không tự mở, bấm nút bên dưới.</p>
-  <div class="row"><a class="primary" href="${esc(buildMoreUrl(LOCATION))}" target="_blank" rel="noopener">Mở ShopeeFood</a></div>`
+  <div class="row"><a class="primary" href="${esc(MORE_URL)}">Mở ShopeeFood</a></div>`
+
+// mở app ShopeeFood: điện thoại thì chuyển trang trực tiếp (window.open không có thao tác chạm sẽ bị chặn), máy tính mở tab mới
+function openShopeeFood() {
+  if (IS_MOBILE) window.location.href = MORE_URL
+  else window.open(MORE_URL, '_blank', 'noopener')
+}
 
 // ---------- nhạc nền ----------
 const soundBtn = $('sound-toggle')
@@ -967,6 +986,7 @@ function teleportTo(stall) {
   facing = a + Math.PI // quay mặt vào quầy
   formHeading = facing
   cats.forEach((c, i) => c.rig.root.position.set(hero.position.x + CAT_OFFSETS[i][0] * 0.5, 0, hero.position.z - 1 - i * 0.2))
+  ck.rig.root.position.set(hero.position.x + 2.2, 0, hero.position.z - 1.2)
   camera.position.copy(hero.position).add(CAMERA_OFFSET)
   $('list').classList.remove('open')
 }
@@ -1005,7 +1025,6 @@ let walkPhase = 0
 let holdTime = 0
 let boost = 1
 let moreOpened = false
-let viewShift = 0
 const dir = new THREE.Vector3()
 const tmp = new THREE.Vector3()
 
@@ -1044,6 +1063,38 @@ function updateCats(dt, t, moving) {
   }
 }
 
+function updateCk(dt, t) {
+  const pos = ck.rig.root.position
+  const fx = Math.sin(formHeading)
+  const fz = Math.cos(formHeading)
+  const tx = hero.position.x + fx * CK_OFFSET[1] + fz * CK_OFFSET[0]
+  const tz = hero.position.z + fz * CK_OFFSET[1] - fx * CK_OFFSET[0]
+  const dx = tx - pos.x
+  const dz = tz - pos.z
+  const dist = Math.hypot(dx, dz)
+  if (dist > 18) {
+    pos.set(tx, 0, tz)
+    return
+  }
+  const speed = Math.min(SPEED * boost * 1.25 + 2, dist * 3.5)
+  if (dist > 0.2) {
+    pos.x += (dx / dist) * speed * dt
+    pos.z += (dz / dist) * speed * dt
+    const want = Math.atan2(dx, dz)
+    ck.facing += Math.atan2(Math.sin(want - ck.facing), Math.cos(want - ck.facing)) * Math.min(1, dt * 10)
+  } else {
+    const want = Math.atan2(hero.position.x - pos.x, hero.position.z - pos.z)
+    ck.facing += Math.atan2(Math.sin(want - ck.facing), Math.cos(want - ck.facing)) * Math.min(1, dt * 3)
+  }
+  stalls.forEach(s => pushOut(s, pos, 0.45))
+  pos.x = THREE.MathUtils.clamp(pos.x, -WALK_X - 0.3, WALK_X + 0.3)
+  pos.z = THREE.MathUtils.clamp(pos.z, MIN_Z, MAX_Z)
+  avoidFountain(pos, FOUNTAIN_R)
+  ck.phase += speed * dt * 1.9
+  ck.rig.root.rotation.y = ck.facing
+  ck.rig.animate(ck.phase, THREE.MathUtils.clamp(speed / 4, 0, 1.3) / 1.1, t)
+}
+
 function tick(dt, render = true) {
   const t = clock.elapsedTime
   dir.set(
@@ -1077,6 +1128,8 @@ function tick(dt, render = true) {
   hero.rotation.y = facing
   heroRig.animate(walkPhase, moving ? Math.min(mag * boost, 1.5) / 1.1 : 0, t)
   updateCats(dt, t, moving)
+  updateCk(dt, t)
+  villages.update(t)
   castle.update(t)
   snow.update(dt, t, camera)
   sleigh.update(dt, t, hero.position)
@@ -1113,9 +1166,9 @@ function tick(dt, render = true) {
     if (!moreOpened) {
       moreOpened = true
       showPanel('more', morePanel)
-      try {
-        window.open(buildMoreUrl(LOCATION), '_blank', 'noopener')
-      } catch {}
+      setTimeout(() => {
+        if (hero.position.z < MORE_GATE_Z - 0.8) openShopeeFood()
+      }, 700)
     }
   } else if (hero.position.z > MORE_GATE_Z + 4) {
     moreOpened = false
@@ -1124,18 +1177,6 @@ function tick(dt, render = true) {
   const near = nearestStall(hero.position)
   if (hero.position.z < MORE_GATE_Z - 0.8) showPanel('more', morePanel)
   else showPanel(near ? `shop-${near.shop.rank}` : null, near ? shopPanel(near) : null)
-
-  // đẩy nhân vật lên khỏi vùng menu: dịch khung hình theo vị trí panel
-  const w = window.innerWidth
-  const h = window.innerHeight
-  camera.clearViewOffset()
-  camera.updateMatrixWorld()
-  tmp.set(hero.position.x, 0, hero.position.z).project(camera)
-  const feetY = ((1 - tmp.y) / 2) * h
-  const panel = $('panel')
-  const want = panel.style.display === 'block' ? Math.max(0, feetY - (panel.getBoundingClientRect().top - 28)) : 0
-  viewShift += (want - viewShift) * Math.min(1, dt * 6)
-  if (viewShift > 0.5) camera.setViewOffset(w, h, 0, viewShift, w, h)
 
   $('progress').style.width = `${THREE.MathUtils.clamp((MAX_Z - hero.position.z) / (MAX_Z - MIN_Z), 0, 1) * 100}%`
   if (render) renderer.render(scene, camera)
@@ -1158,7 +1199,7 @@ window.addEventListener('resize', resize)
 resize()
 camera.position.copy(hero.position).add(CAMERA_OFFSET)
 
-window.__court = { castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, get viewShift() { return viewShift }, MORE_GATE_Z }
+window.__court = { castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
 
 fetch('data/shops.json')
   .then(res => {
