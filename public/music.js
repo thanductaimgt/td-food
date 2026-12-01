@@ -1,5 +1,6 @@
 // Nhạc nền: phát qua YouTube IFrame API (video chính thức của các nghệ sĩ). Không lưu file nhạc có bản quyền trong repo.
-// Trình phát YouTube hiện ở góc trên trái (khung nhỏ) vì điều khoản của YouTube yêu cầu trình phát phải nhìn thấy được.
+// Trình phát YouTube được ẩn (vô hình, 1x1px) theo yêu cầu của chủ web. LƯU Ý: điều khoản YouTube yêu cầu trình phát phải nhìn thấy được,
+// nên YouTube có thể chặn / đổi cách hoạt động của khung nhúng bất cứ lúc nào; khi đó nhạc sẽ không phát.
 // Trình duyệt chặn tự phát âm thanh nên nhạc bắt đầu ở lần chạm / bấm phím đầu tiên.
 export const TRACKS = [
   { id: 'aAkMkVFwAoo', title: 'All I Want for Christmas Is You', artist: 'Mariah Carey' }, // mặc định
