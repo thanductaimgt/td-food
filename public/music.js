@@ -12,6 +12,15 @@ export const TRACKS = [
   { id: 'pbMwTqkKSps', title: "when the party's over", artist: 'Billie Eilish' },
   { id: 'EgBJmlPo8Xw', title: 'everything i wanted', artist: 'Billie Eilish' },
   { id: '5GJWxDKyk3A', title: 'Happier Than Ever', artist: 'Billie Eilish' },
+  { id: 'qrO4YZeyl0I', title: 'Bad Romance', artist: 'Lady Gaga' },
+  { id: 'bESGLojNYSo', title: 'Poker Face', artist: 'Lady Gaga' },
+  { id: '2Abk1jAONjw', title: 'Just Dance (ft. Colby O\'Donis)', artist: 'Lady Gaga' },
+  { id: 'bo_efYhYU2A', title: 'Shallow (ft. Bradley Cooper)', artist: 'Lady Gaga' },
+  { id: 'wV1FrqwZyKw', title: 'Born This Way', artist: 'Lady Gaga' },
+  { id: 'd2smz_1L2_0', title: 'Paparazzi', artist: 'Lady Gaga' },
+  { id: 'niqrrmev4mA', title: 'Alejandro', artist: 'Lady Gaga' },
+  { id: 'kPa7bsKwL-c', title: 'Die With A Smile (ft. Bruno Mars)', artist: 'Lady Gaga' },
+  { id: 'vBynw9Isr28', title: 'Abracadabra', artist: 'Lady Gaga' },
 ]
 
 let apiPromise = null
