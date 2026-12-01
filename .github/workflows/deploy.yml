@@ -1,0 +1,36 @@
+# Build + xuất bản lên nhánh gh-pages (GitHub Pages) mỗi lần push lên nhánh làm việc.
+# Mật khẩu vào trang lấy từ secret SITE_PASSWORD của repo (Settings → Secrets and variables → Actions → New repository secret),
+# không nằm trong mã nguồn. Secret tuỳ chọn SITE_SALT thêm một chút "muối" vào khoá dẫn xuất.
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [dw/nearby-shops-demo]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build (mã hoá dữ liệu quán bằng mật khẩu trong secret)
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          SITE_SALT: ${{ secrets.SITE_SALT }}
+        run: node scripts/build-pages.mjs
+      - name: Publish to gh-pages
+        run: |
+          cd dist
+          git init -q
+          git checkout -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "deploy: ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

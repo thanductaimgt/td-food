@@ -11,7 +11,7 @@ import { createSleigh } from './sleigh.js'
 import { createAudio } from './audio.js'
 import { createMusic } from './music.js'
 import { createBalloonGate } from './gate.js'
-import { requireLogin } from './auth.js'
+import { getShops } from './auth.js'
 import { optimize } from './optimize.js'
 import { createCk } from './ck.js'
 import { createIguana } from './iguana.js'
@@ -46,12 +46,10 @@ const $ = id => document.getElementById(id)
 const imgUrl = (url, size) => url.replace(/@resize_ss\d+x\d+!@crop_w\d+_h\d+_cT$/, `@resize_ss${size}x${size}!@crop_w${size}_h${size}_cT`)
 const canvas = $('c')
 
-// ---------- đăng nhập + màn hình chờ ----------
+// ---------- màn hình chờ ----------
 const loading = window.__loading // màn hình chờ trong index.html
 const paintFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)))
-loading?.set(20, 'Đang kiểm tra tài khoản...')
-await requireLogin() // chưa đăng nhập thì dừng ở đây cho tới khi đăng nhập xong (auth.js)
-loading?.set(35, 'Đang dựng cảnh phố...')
+loading?.set(35, 'Đang dựng cảnh phố...') // mật khẩu đã được hỏi ở boot.js trước khi tới đây
 await paintFrame() // cho màn hình chờ kịp vẽ trước khi dựng cảnh (nặng, chạy đồng bộ)
 
 // ---------- scene ----------
@@ -1670,11 +1668,7 @@ snapCamera()
 window.__court = { get picker() { return picker }, ctrl3d, iguana, applyTheme, setThemeMode, get camHeading() { return camHeading }, get camElev() { return camElev }, get zoom() { return zoomTarget }, lookBy, zoomBy, quality, startGate, snapCamera, get themeDay() { return themeDay }, get facing() { return facing }, castle, sleigh, audio, music, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
 
 loading?.set(55, 'Đang tải danh sách quán...')
-fetch('data/shops.json')
-  .then(res => {
-    if (!res.ok) throw new Error('Không tải được danh sách quán')
-    return res.json()
-  })
+Promise.resolve(getShops()) // dữ liệu quán đã được tải (và giải mã nếu có mật khẩu) ở auth.js
   .then(({ shops }) => {
     loading?.set(72, 'Đang dựng các quầy hàng...')
     shops.forEach(buildStall)

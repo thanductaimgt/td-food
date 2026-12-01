@@ -37,6 +37,19 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - Điện thoại: ít đèn thật hơn, tầm vẽ quầy / người bán ngắn hơn, 1100 hạt tuyết; đèn nhấp nháy và ánh đèn làng cập nhật 10–24 lần/giây thay vì mỗi khung hình; dải ngân hà chỉ tạo khi dùng đến ban đêm.
 
 
+## Màn hình chờ, icon, mật khẩu
+
+- **Màn hình chờ** kiểu Giáng sinh (cây thông, đèn nhấp nháy, tuyết, thanh tiến trình sọc kẹo gậy) hiện sau khi qua cổng mật khẩu và tắt khi cảnh, danh sách quán và các biển hiệu gần nhất đã sẵn sàng (`#loader` trong `index.html`, tiến trình do `court.js` báo).
+- **Icon trang web**: `icons/icon.svg` (nền cam ShopeeFood, bát phở đội mũ ông già Noel) + các bản PNG (`icon-192/512`, `apple-touch-icon`, `favicon-32`) + `favicon.ico`; khai báo trong `index.html` và `manifest.webmanifest`.
+- **Mật khẩu vào trang** (`auth.js`, `boot.js`): trang mật khẩu hiện TRƯỚC màn hình chờ, nhập đúng mới tải trò chơi. Nhập một lần, lần sau vào thẳng; chỉ hỏi lại khi mật khẩu đã đổi.
+  - Mật khẩu **không nằm trong mã nguồn**, cũng không có bản băm của nó ở đâu. Lúc build, `scripts/build-pages.mjs` mã hoá dữ liệu quán (`data/shops.json`) bằng AES-256-GCM với khoá dẫn xuất từ mật khẩu (PBKDF2-SHA256, 600.000 vòng, salt riêng) thành `data/shops.enc.json`; bản rõ không được xuất bản. Nhập đúng mật khẩu = giải mã được dữ liệu.
+  - Trình duyệt chỉ lưu **khoá AES không xuất ra được** (IndexedDB) để lần sau tự giải mã, không lưu mật khẩu. Đổi mật khẩu → dữ liệu mã hoá bằng khoá mới → khoá cũ giải mã thất bại → hỏi lại. Build lại với cùng mật khẩu thì không bị hỏi lại.
+  - Nhập sai 3 lần thì bị khoá tạm (5 s, 10 s, 20 s... tối đa 5 phút).
+  - Mật khẩu nằm ở biến môi trường `SITE_PASSWORD` (tối thiểu 12 ký tự, nên là cụm từ dài). Trên GitHub: *Settings → Secrets and variables → Actions → New repository secret* tên `SITE_PASSWORD`; workflow `.github/workflows/deploy.yml` tự build và đẩy lên `gh-pages` mỗi lần push nhánh `dw/nearby-shops-demo` (hoặc chạy tay ở tab Actions). Build local: tạo `.env` từ `.env.example` rồi `npm run build:pages` (thiếu mật khẩu thì build thất bại, `--no-password` để cố ý build bản không khoá). Chạy dev (`npm start`) thì không có file mã hoá nên không đòi mật khẩu.
+  - Giới hạn: đây là trang tĩnh nên JS và mô hình 3D vẫn tải được công khai; chỉ dữ liệu quán được mã hoá thật sự (không có mật khẩu thì thấy phố trống). Chọn mật khẩu dài vì kẻ tấn công có thể dò mật khẩu offline trên file mã hoá. Safari có thể xoá IndexedDB của trang sau một thời gian không dùng (khi đó phải nhập lại).
+
+## Dữ liệu
+
 `public/data/shops.json`: mỗi quán có `rank` (thứ tự ưu tiên), `deliveryId`, tên, link, địa chỉ quán, ảnh, tọa độ, `type` (loại món, quyết định mô hình 3D), `brand`, `openTime`/`closeTime`, `closedUntil`. Muốn đổi danh sách thì sửa file này.
 
 ## Chạy
@@ -51,16 +64,21 @@ npm start       # http://localhost:8182
 
 ## Deploy lên GitHub Pages
 
+Tự động: push lên nhánh `dw/nearby-shops-demo` → GitHub Actions (`.github/workflows/deploy.yml`) build với secret `SITE_PASSWORD` và đẩy lên nhánh `gh-pages` (Settings → Pages → Deploy from a branch → `gh-pages`).
+
+Thủ công:
+
 ```sh
-npm run build:pages   # sao chép public/ vào dist/
-# đẩy nội dung dist/ lên nhánh gh-pages (Settings → Pages → Deploy from a branch → gh-pages)
+cp .env.example .env     # điền SITE_PASSWORD
+npm run build:pages      # sao chép public/ vào dist/, mã hoá dữ liệu quán
+# rồi đẩy nội dung dist/ lên nhánh gh-pages
 ```
 
 Trang tĩnh nên không có `/api/status` thật: dùng bản ước tính theo giờ.
 
 ## Cấu trúc
 
-`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (hô hô hô) · `music.js` (nhạc YouTube) · `gate.js` (cổng bóng bay) · `auth.js` (đăng nhập Google) · `optimize.js` (gộp mesh giảm draw call) · `perf.js` (giới hạn cỡ hạt, tự hạ độ phân giải khi máy yếu) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `uniform.js` (đồng phục ShopeeFood) · `seller.js` (người bán) · `iguana.js` (pet thằn lằn) · `controlpanel.js` (bảng điều khiển 3D) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
+`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (hô hô hô) · `music.js` (nhạc YouTube) · `gate.js` (cổng bóng bay) · `auth.js` + `boot.js` (mật khẩu) · `optimize.js` (gộp mesh giảm draw call) · `perf.js` (giới hạn cỡ hạt, tự hạ độ phân giải khi máy yếu) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `uniform.js` (đồng phục ShopeeFood) · `seller.js` (người bán) · `iguana.js` (pet thằn lằn) · `controlpanel.js` (bảng điều khiển 3D) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
 
 ## Ghi nguồn
 

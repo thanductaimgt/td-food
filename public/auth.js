@@ -1,141 +1,179 @@
-import { GOOGLE_CLIENT_ID, ALLOWED_EMAIL_HASHES } from './config.js'
-
-// Đăng nhập bằng Google (Google Identity Services). Chỉ các email trong ALLOWED_EMAIL_HASHES được vào.
-// Trạng thái đăng nhập lưu vĩnh viễn trong localStorage ('authUser'); không có chức năng đăng xuất.
+// Cổng mật khẩu. Mật khẩu KHÔNG nằm trong mã nguồn và cũng không có bản băm của nó ở đâu cả:
+//  - Lúc build (scripts/build-pages.mjs) dữ liệu quán được mã hoá AES-256-GCM bằng khoá dẫn xuất từ mật khẩu (PBKDF2-SHA256,
+//    600.000 vòng, salt riêng) → data/shops.enc.json. Nhập đúng mật khẩu = giải mã thành công; sai = không đọc được dữ liệu.
+//  - Nhập đúng một lần: khoá AES (CryptoKey KHÔNG xuất ra được) được lưu trong IndexedDB của trình duyệt, lần sau tự giải mã,
+//    không hỏi lại. Mật khẩu không được lưu ở bất cứ đâu. Đổi mật khẩu → dữ liệu mã hoá bằng khoá mới → khoá cũ giải mã thất bại
+//    → hỏi lại mật khẩu.
+//  - Nhập sai nhiều lần thì bị khoá tạm (tăng dần), giảm tốc độ dò mật khẩu.
+// Không có file data/shops.enc.json (chạy dev local) thì không đòi mật khẩu và đọc data/shops.json như bình thường.
 //
-// LƯU Ý: đây là trang tĩnh (GitHub Pages) nên việc chặn chỉ diễn ra ở phía trình duyệt: nó ngăn người lạ vào giao diện,
-// nhưng không phải bảo mật thật sự (file mã nguồn và dữ liệu vẫn tải được công khai).
-const KEY = 'authUser'
+// LƯU Ý: đây là trang tĩnh nên mã nguồn (JS, mô hình 3D) vẫn tải được công khai; chỉ dữ liệu quán được mã hoá thật sự.
+const ENC_URL = 'data/shops.enc.json'
+const PLAIN_URL = 'data/shops.json'
+const DB_NAME = 'td-food-auth'
+const STORE = 'keys'
+const KEY_ID = 'shops'
+const FAIL_KEY = 'authFails'
+const FREE_TRIES = 3
 
-// SHA-256 thuần JS (crypto.subtle chỉ có trên HTTPS / localhost)
-function sha256(str) {
-  const K = new Uint32Array(64)
-  for (let i = 0, n = 2; i < 64; n++) {
-    let prime = true
-    for (let d = 2; d * d <= n; d++) if (n % d === 0) prime = false
-    if (prime) K[i++] = (Math.cbrt(n) % 1) * 4294967296
-  }
-  const H = new Uint32Array(8)
-  for (let i = 0, n = 2; i < 8; n++) {
-    let prime = true
-    for (let d = 2; d * d <= n; d++) if (n % d === 0) prime = false
-    if (prime) H[i++] = (Math.sqrt(n) % 1) * 4294967296
-  }
-  const bytes = new TextEncoder().encode(str)
-  const len = bytes.length
-  const padded = new Uint8Array((((len + 9 + 63) >> 6) << 6))
-  padded.set(bytes)
-  padded[len] = 0x80
-  new DataView(padded.buffer).setUint32(padded.length - 4, len * 8)
-  const w = new Uint32Array(64)
-  const rotr = (x, n) => (x >>> n) | (x << (32 - n))
-  for (let off = 0; off < padded.length; off += 64) {
-    const dv = new DataView(padded.buffer, off, 64)
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(i * 4)
-    for (let i = 16; i < 64; i++) {
-      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3)
-      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10)
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0
-    }
-    let [a, b, c, d, e, f, g, h] = H
-    for (let i = 0; i < 64; i++) {
-      const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0
-      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0
-      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0
-    }
-    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h
-  }
-  return [...H].map(x => x.toString(16).padStart(8, '0')).join('')
-}
+let shops = null
+export const getShops = () => shops
 
-const isAllowed = email => ALLOWED_EMAIL_HASHES.includes(sha256(String(email).trim().toLowerCase()))
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 
-function stored() {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) || 'null')
-    if (v?.email && isAllowed(v.email)) return v
-  } catch {}
-  return null
-}
-
-function loadGsi() {
-  return new Promise((resolve, reject) => {
-    if (window.google?.accounts?.id) return resolve()
-    const s = document.createElement('script')
-    s.src = 'https://accounts.google.com/gsi/client'
-    s.async = true
-    s.onload = () => resolve()
-    s.onerror = () => reject(new Error('Không tải được Google Sign-In (kiểm tra kết nối mạng)'))
-    document.head.appendChild(s)
+// ---- IndexedDB: lưu CryptoKey không xuất ra được ----
+const idb = () =>
+  new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB_NAME, 1)
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE)
+    r.onsuccess = () => resolve(r.result)
+    r.onerror = () => reject(r.error)
   })
-}
-
-// Xác thực ID token với Google (kiểm tra chữ ký phía Google), rồi kiểm tra email có quyền không.
-async function verify(credential) {
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`)
-  if (!res.ok) throw new Error('Google không xác nhận được phiên đăng nhập, thử lại nhé')
-  const t = await res.json()
-  const iss = String(t.iss || '')
-  if (t.aud !== GOOGLE_CLIENT_ID || !/^(https:\/\/)?accounts\.google\.com$/.test(iss) || Number(t.exp) * 1000 < Date.now())
-    throw new Error('Phiên đăng nhập không hợp lệ, thử lại nhé')
-  if (String(t.email_verified) !== 'true') throw new Error('Email Google này chưa được xác minh')
-  return String(t.email).toLowerCase()
-}
-
-// Trả về { email } khi đã được phép vào. Chưa đăng nhập thì hiện màn hình đăng nhập và chờ.
-export async function requireLogin() {
-  const saved = stored()
-  if (saved) return saved
-  if (!GOOGLE_CLIENT_ID) {
-    console.warn('Chưa cấu hình GOOGLE_CLIENT_ID (config.js): bỏ qua bước đăng nhập')
-    return { email: null }
+async function idbOp(mode, fn) {
+  try {
+    const db = await idb()
+    return await new Promise((resolve, reject) => {
+      const req = fn(db.transaction(STORE, mode).objectStore(STORE))
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+  } catch {
+    return undefined // trình duyệt chặn IndexedDB (chế độ riêng tư...): chỉ là không nhớ được mật khẩu
   }
-  const box = document.getElementById('login')
+}
+const loadKey = () => idbOp('readonly', s => s.get(KEY_ID))
+const saveKey = key => idbOp('readwrite', s => s.put(key, KEY_ID))
+const dropKey = () => idbOp('readwrite', s => s.delete(KEY_ID))
+
+async function decrypt(key, env) {
+  try {
+    const buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(env.iv) }, key, b64(env.data))
+    return JSON.parse(new TextDecoder().decode(buf))
+  } catch {
+    return null // sai khoá (sai / đã đổi mật khẩu) hoặc dữ liệu hỏng
+  }
+}
+
+async function deriveKey(password, env) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(env.salt), iterations: env.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+}
+
+// ---- khoá tạm khi nhập sai nhiều lần ----
+const fails = () => {
+  try {
+    return JSON.parse(localStorage.getItem(FAIL_KEY) || '{"n":0,"until":0}')
+  } catch {
+    return { n: 0, until: 0 }
+  }
+}
+function recordFail() {
+  const f = fails()
+  f.n++
+  if (f.n >= FREE_TRIES) f.until = Date.now() + Math.min(5 * 2 ** (f.n - FREE_TRIES), 300) * 1000 // 5s, 10s, 20s ... tối đa 5 phút
+  localStorage.setItem(FAIL_KEY, JSON.stringify(f))
+}
+
+async function fetchEnvelope() {
+  const res = await fetch(ENC_URL, { cache: 'no-cache' })
+  if (!res.ok) return null
+  try {
+    const env = await res.json()
+    return env?.data && env?.iv && env?.salt ? env : null
+  } catch {
+    return null
+  }
+}
+
+async function fetchPlain() {
+  const res = await fetch(PLAIN_URL)
+  if (!res.ok) throw new Error('Không tải được danh sách quán')
+  return res.json()
+}
+
+function promptPassword(env) {
+  const form = document.getElementById('login')
+  const input = document.getElementById('login-pass')
   const msg = document.getElementById('login-msg')
+  const btn = document.getElementById('login-go')
+  const eye = document.getElementById('login-eye')
   document.body.classList.add('need-login')
   const setMsg = (t, bad = true) => {
     msg.textContent = t
     msg.classList.toggle('bad', bad)
   }
-  return new Promise(resolve => {
-    const finish = email => {
-      localStorage.setItem(KEY, JSON.stringify({ email, at: Date.now() }))
-      navigator.storage?.persist?.() // xin giữ dữ liệu lâu dài, trình duyệt không tự xoá khi thiếu bộ nhớ
-      document.body.classList.remove('need-login')
-      resolve({ email })
-    }
-    const onCredential = async ({ credential }) => {
-      setMsg('Đang kiểm tra tài khoản...', false)
-      try {
-        const email = await verify(credential)
-        if (!isAllowed(email)) {
-          window.google.accounts.id.disableAutoSelect()
-          return setMsg(`Tài khoản ${email} không có quyền vào. Hãy đăng nhập bằng tài khoản được cấp quyền.`)
-        }
-        finish(email)
-      } catch (e) {
-        setMsg(e.message)
+  let timer = 0
+  const lockout = () => {
+    clearInterval(timer)
+    const tick = () => {
+      const left = Math.ceil((fails().until - Date.now()) / 1000)
+      const locked = left > 0
+      input.disabled = btn.disabled = locked
+      if (locked) setMsg(`Nhập sai nhiều lần, thử lại sau ${left} giây.`)
+      else {
+        clearInterval(timer)
+        if (msg.classList.contains('bad') && msg.textContent.startsWith('Nhập sai nhiều lần')) setMsg('')
+        input.focus()
       }
     }
-    const init = () =>
-      loadGsi()
-        .then(() => {
-          window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onCredential, auto_select: true, cancel_on_tap_outside: false, itp_support: true })
-          const btn = document.getElementById('g-btn')
-          btn.innerHTML = ''
-          window.google.accounts.id.renderButton(btn, { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', logo_alignment: 'left', width: 260, locale: 'vi' })
-          setMsg('Chỉ tài khoản được cấp quyền mới vào được.', false)
-        })
-        .catch(e => {
-          setMsg(e.message)
-          box.querySelector('#login-retry').hidden = false
-        })
-    box.querySelector('#login-retry').onclick = () => {
-      box.querySelector('#login-retry').hidden = true
-      setMsg('Đang tải Google Sign-In...', false)
-      init()
+    tick()
+    if (fails().until > Date.now()) timer = setInterval(tick, 500)
+  }
+  lockout()
+  eye.onclick = () => {
+    input.type = input.type === 'password' ? 'text' : 'password'
+    eye.textContent = input.type === 'password' ? '👁' : '🙈'
+  }
+  if (!window.crypto?.subtle) setMsg('Trình duyệt này không hỗ trợ mã hoá (cần mở trang bằng HTTPS).')
+  input.focus()
+  return new Promise(resolve => {
+    form.onsubmit = async e => {
+      e.preventDefault()
+      const pw = input.value
+      if (!pw || btn.disabled || !window.crypto?.subtle) return
+      input.disabled = btn.disabled = true
+      setMsg('Đang kiểm tra...', false)
+      await new Promise(r => setTimeout(r, 30)) // cho chữ "Đang kiểm tra" kịp hiện trước khi tính khoá (vài trăm ms)
+      try {
+        const key = await deriveKey(pw, env)
+        const data = await decrypt(key, env)
+        if (data) {
+          input.value = ''
+          localStorage.removeItem(FAIL_KEY)
+          await saveKey(key)
+          navigator.storage?.persist?.() // xin trình duyệt giữ dữ liệu lâu dài, không tự xoá khi thiếu bộ nhớ
+          shops = data
+          document.body.classList.remove('need-login')
+          return resolve()
+        }
+        recordFail()
+        input.value = ''
+        input.disabled = btn.disabled = false
+        setMsg('Sai mật khẩu, thử lại nhé.')
+        lockout()
+      } catch (err) {
+        input.disabled = btn.disabled = false
+        setMsg(`Lỗi: ${err.message}`)
+      }
     }
-    setMsg('Đang tải Google Sign-In...', false)
-    init()
   })
+}
+
+// Gọi trước khi tải phần còn lại của trò chơi (boot.js). Xong thì getShops() có dữ liệu quán.
+export async function unlock() {
+  const env = await fetchEnvelope()
+  if (!env) {
+    shops = await fetchPlain()
+    return
+  }
+  const saved = window.crypto?.subtle ? await loadKey() : undefined
+  if (saved) {
+    const data = await decrypt(saved, env)
+    if (data) {
+      shops = data
+      return
+    }
+    await dropKey() // khoá cũ không còn đúng (đã đổi mật khẩu)
+  }
+  await promptPassword(env)
 }
