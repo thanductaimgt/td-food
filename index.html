@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#070b22" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Chợ đêm mimi" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>Chợ đêm ck iu mimi 😘</title>
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+  <style>
+    :root { --accent: #ff7a59; --glass: rgba(16, 20, 48, .72); --line: rgba(255,255,255,.14); --text: #eef1ff; --muted: #a9b2de; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #070b22; color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    @media (pointer: fine) { canvas { cursor: grab; } canvas.dragging { cursor: grabbing; } }
+    #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; pointer-events: none; }
+    #hud .btns { display: flex; gap: 6px; pointer-events: auto; flex-wrap: nowrap; flex: none; justify-content: flex-end; }
+    #hud .btns button, #hud .btns a { font: inherit; font-size: 12px; text-decoration: none; background: var(--glass); color: var(--text); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 10px; cursor: pointer; }
+    #hud .btns button { font-size: 20px; line-height: 1; padding: 7px 10px; }
+    #hud .btns .primary { background: var(--accent); border-color: var(--accent); color: #1b0f0a; font-weight: 600; }
+    #boost { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(255,122,89,.92); color: #1b0f0a; font-weight: 700; font-size: 12px; padding: 4px 12px; border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+    #hint { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--glass); color: var(--text); font-size: 13px; padding: 6px 12px; border-radius: 14px; pointer-events: none; transition: opacity .4s; text-align: center; width: max-content; max-width: calc(100vw - 32px); }
+    #panel { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; background: rgba(14, 18, 44, .3); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); text-shadow: 0 1px 3px rgba(0,0,0,.9); touch-action: manipulation; border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
+    #panel h2 { margin: 0 0 4px; font-size: 16px; }
+    #panel p { margin: 4px 0; font-size: 13px; color: var(--muted); }
+    #panel .rank { color: var(--accent); }
+    #panel .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,.12); color: var(--text); }
+    #panel .chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+    #panel .chip.open { background: rgba(60, 190, 110, .25); color: #7dffb0; }
+    #panel .chip.closed { background: rgba(230, 60, 60, .28); color: #ff9a9a; }
+    #panel .row { display: flex; gap: 8px; margin-top: 10px; }
+    #panel a, #panel button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none; cursor: pointer; }
+    #panel a.primary { background: var(--accent); color: #1b0f0a; font-weight: 600; }
+    #list { position: fixed; top: calc(64px + env(safe-area-inset-top)); right: 12px; width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: rgba(14, 18, 44, .92); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.45); display: none; }
+    #list.open { display: block; }
+    #list button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; font-size: 13px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+    #list button img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: rgba(255,255,255,.1); flex: none; }
+    #list button .t { min-width: 0; flex: 1; }
+    #list button small { display: block; color: var(--muted); font-size: 11px; }
+    #list .dot { width: 9px; height: 9px; border-radius: 50%; background: transparent; flex: none; }
+    #list .dot.on { background: #4cd98a; box-shadow: 0 0 6px #4cd98a; }
+    #list .dot.off { background: #ff5a5a; }
+    #list b { color: var(--accent); }
+    #list #list-close { position: sticky; top: 0; z-index: 1; justify-content: center; background: rgba(14,18,44,.98); color: var(--accent); font-weight: 600; }
+    #rand { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(4,6,20,.72); z-index: 20; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); touch-action: pan-y; }
+    #rand.open { display: flex; }
+    .rand-card { width: min(460px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; background: rgba(14,18,44,.97); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+    .rand-head { display: flex; justify-content: space-between; align-items: center; font-size: 17px; margin-bottom: 8px; }
+    .rand-head button { font: inherit; background: transparent; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 8px; }
+    .rand-stage { min-height: 96px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.06); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
+    .rand-stage.spinning { box-shadow: inset 0 0 0 2px var(--accent); }
+    .rand-wheel-wrap { position: relative; margin: 6px auto 12px; flex: none; }
+    .rand-wheel-wrap canvas { display: block; border-radius: 50%; box-shadow: 0 6px 22px rgba(0,0,0,.55); }
+    .rand-pointer { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 28px solid #fff; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); z-index: 2; pointer-events: none; }
+    .rand-hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 21%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #ffe08a; background: radial-gradient(circle at 35% 30%, #ff7a59, #c4301a); color: #fff; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: .5px; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.5); touch-action: manipulation; z-index: 2; }
+    .rand-hub:active { transform: translate(-50%, -50%) scale(.94); }
+    #rand.busy .rand-hub, #rand.busy .rand-list, #rand.busy .rand-tools, #rand.busy .rand-opts, #rand.busy #rand-close { pointer-events: none; opacity: .55; }
+    .rand-hint { color: var(--muted); font-size: 14px; }
+    .rand-result { display: flex; gap: 12px; align-items: center; width: 100%; }
+    .rand-result img { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.1); flex: none; }
+    .rand-result .rn { font-size: 16px; line-height: 1.25; }
+    .rand-result .rn b, .rand-row b { color: var(--accent); }
+    .rand-result .rs { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .rand-result .ra { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .rand-result.final { animation: randpop .5s ease-out; }
+    @keyframes randpop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+    .rand-result .chip { display: inline-block; margin-left: 4px; font-size: 11px; padding: 1px 7px; border-radius: 6px; font-weight: 600; }
+    .rand-result .chip.open { background: rgba(60,190,110,.25); color: #7dffb0; }
+    .rand-result .chip.closed { background: rgba(230,60,60,.28); color: #ff9a9a; }
+    .rand-actions { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .rand-actions button, .rand-actions a, .rand-tools button { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none; cursor: pointer; touch-action: manipulation; }
+    .rand-actions .primary { background: var(--accent); color: #1b0f0a; font-weight: 700; flex: 1; }
+    .rand-actions button:disabled { opacity: .5; }
+    .rand-opts { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+    .rand-tools { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .rand-tools button { font-size: 12px; padding: 5px 10px; border-radius: 10px; border-color: var(--line); color: var(--text); }
+    .rand-list { overflow: auto; min-height: 120px; border-top: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+    .rand-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: pointer; opacity: .55; }
+    .rand-row.sel { opacity: 1; }
+    .rand-row img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; background: rgba(255,255,255,.1); flex: none; }
+    .rand-row .t { min-width: 0; flex: 1; }
+    .rand-row small { display: block; color: var(--muted); font-size: 11px; }
+    .rand-row input { width: 20px; height: 20px; accent-color: #ff7a59; flex: none; }
+    .rand-row .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+    .rand-row .dot.on { background: #4cd98a; } .rand-row .dot.off { background: #ff5a5a; }
+    /* trình phát YouTube chạy ngầm: vẫn nằm trong trang (không display:none để trình duyệt không dừng phát) nhưng vô hình */
+    #music { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; z-index: -1; }
+    #music .music-title { display: none; }
+    #music iframe { display: block; width: 200px; height: 113px; border: 0; }
+    #songs { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; z-index: 15; background: rgba(14, 18, 44, .96); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.6); display: none; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    #songs.open { display: block; }
+    #songs button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; touch-action: manipulation; }
+    #songs button .n { width: 24px; text-align: center; color: var(--muted); flex: none; }
+    #songs button .t { min-width: 0; flex: 1; }
+    #songs button small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    #songs button.cur { background: rgba(255,122,89,.16); }
+    #songs button.cur b { color: var(--accent); }
+    #songs .songs-close { position: sticky; top: 0; z-index: 1; justify-content: center; background: rgba(14,18,44,.99); color: var(--accent); font-weight: 600; }
+    /* ---- màn hình chờ tải (phong cách Giáng sinh) + đăng nhập ---- */
+    #loader { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse at 50% 18%, #1d2a66 0%, #0c1238 52%, #050818 100%); transition: opacity .7s ease, visibility .7s; touch-action: manipulation; }
+    #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    #loader .ld-lights { position: absolute; left: 0; right: 0; top: 0; height: 44px; background: radial-gradient(circle at 12px 22px, var(--c1, #ff4d4d) 0 5px, transparent 6px) 0 0 / 48px 44px repeat-x; filter: drop-shadow(0 0 5px #ff9a9a); animation: ldblink 1.6s steps(1) infinite; }
+    #loader .ld-lights.b { background: radial-gradient(circle at 36px 22px, #ffd84d 0 5px, transparent 6px) 0 0 / 48px 44px repeat-x; filter: drop-shadow(0 0 5px #ffe58a); animation-delay: .8s; }
+    #loader .ld-lights.c { height: 44px; background: radial-gradient(circle at 24px 30px, #5dff9a 0 4px, transparent 5px) 0 0 / 48px 44px repeat-x; filter: drop-shadow(0 0 5px #8dffb8); animation-delay: .4s; }
+    @keyframes ldblink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+    #loader .ld-snow i { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .85; animation: ldfall linear infinite; }
+    @keyframes ldfall { to { transform: translate3d(var(--dx, 20px), 110vh, 0); } }
+    #loader .ld-center { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px; max-width: 420px; }
+    #loader .ld-tree { width: 132px; height: 160px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); animation: ldbob 3s ease-in-out infinite; }
+    @keyframes ldbob { 50% { transform: translateY(-6px); } }
+    #loader .ld-tree .bulb { animation: ldtwinkle 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    #loader .ld-tree .bulb:nth-of-type(2n) { animation-delay: .35s; }
+    #loader .ld-tree .bulb:nth-of-type(3n) { animation-delay: .7s; }
+    @keyframes ldtwinkle { 50% { opacity: .35; transform: scale(.7); } }
+    #loader .ld-tree .star { animation: ldspin 6s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes ldspin { to { transform: rotate(360deg); } }
+    #loader h1 { margin: 14px 0 4px; font-size: 22px; color: #ffd9cf; text-shadow: 0 2px 10px rgba(255,90,60,.55); }
+    #loader #ld-text { margin: 0 0 14px; font-size: 14px; color: var(--muted); min-height: 1.3em; }
+    #loader .ld-bar { width: min(280px, 72vw); height: 14px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); overflow: hidden; }
+    #loader #ld-fill { display: block; height: 100%; width: 6%; border-radius: 999px; background: repeating-linear-gradient(-45deg, #d7263d 0 10px, #fff 10px 20px); background-size: 28px 28px; animation: ldstripe .9s linear infinite; transition: width .45s ease; }
+    @keyframes ldstripe { to { background-position: 28px 0; } }
+    #loader #ld-tip { margin-top: 14px; font-size: 12px; color: #8791c4; min-height: 2.6em; }
+    #loader #ld-slow { margin-top: 8px; font-size: 12px; color: #ffb199; display: none; }
+    #loader #ld-slow a { color: #ff7a59; }
+    #login { box-sizing: border-box; display: none; position: relative; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 26px 24px; width: min(340px, calc(100vw - 32px)); background: rgba(14,18,44,.88); border: 1px solid rgba(255,255,255,.2); border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+    #login h2 { margin: 0; font-size: 18px; color: #ffd9cf; }
+    #login p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; min-height: 1.4em; }
+    #login p.bad { color: #ff9a9a; }
+    #login .pw { position: relative; width: 100%; }
+    #login input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 11px 44px 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); outline: none; -webkit-user-select: text; user-select: text; }
+    #login input:focus { border-color: var(--accent); }
+    #login #login-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; padding: 0; border: 0; background: transparent; font-size: 18px; cursor: pointer; }
+    #login .go { width: 100%; font: inherit; font-size: 15px; font-weight: 700; padding: 11px 16px; border-radius: 12px; border: 0; background: var(--accent); color: #1b0f0a; cursor: pointer; }
+    #login .go:disabled { opacity: .55; }
+    body.auth-checking #loader .ld-center { visibility: hidden; } /* chưa biết có cần mật khẩu không: chưa hiện màn hình chờ để khỏi nháy */
+    body.need-login #loader .ld-center { display: none; }
+    body.need-login #login { display: flex; }
+    #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.1); pointer-events: none; }
+    #progress { height: 100%; width: 0; background: var(--accent); }
+        @media (pointer: coarse) { #panel { bottom: calc(24px + env(safe-area-inset-bottom)); } #hint { bottom: calc(24px + env(safe-area-inset-bottom)); } }
+    #swipe { position: fixed; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.28); pointer-events: none; display: none; z-index: 2; }
+    #swipe i { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: rgba(255,122,89,.55); }
+    #swipe.sprint { border-color: rgba(255,122,89,.7); }
+  </style>
+</head>
+<body class="auth-checking">
+  <div id="loader">
+    <div class="ld-lights"></div><div class="ld-lights b"></div><div class="ld-lights c"></div>
+    <div class="ld-snow" id="ld-snow"></div>
+    <div class="ld-center">
+      <svg class="ld-tree" viewBox="0 0 132 160" aria-hidden="true">
+        <rect x="58" y="136" width="16" height="20" rx="3" fill="#7a4a2a"/>
+        <path d="M66 22 14 82h28L8 122h116L90 82h28z" fill="#1f8a52"/>
+        <path d="M66 22 28 70h76z" fill="#27a862"/>
+        <path d="M66 62 22 110h88z" fill="#1f8a52" opacity=".55"/>
+        <path class="star" d="M66 2l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffd84d"/>
+        <circle class="bulb" cx="52" cy="62" r="5" fill="#ff4d5e"/><circle class="bulb" cx="80" cy="76" r="5" fill="#ffd84d"/>
+        <circle class="bulb" cx="40" cy="98" r="5.5" fill="#4db8ff"/><circle class="bulb" cx="68" cy="102" r="5" fill="#ff4d5e"/>
+        <circle class="bulb" cx="96" cy="112" r="5.5" fill="#ffd84d"/><circle class="bulb" cx="30" cy="118" r="5" fill="#ffd84d"/>
+        <circle class="bulb" cx="62" cy="40" r="4" fill="#4db8ff"/><circle class="bulb" cx="86" cy="116" r="4" fill="#ff4d5e"/>
+      </svg>
+      <h1>Chợ đêm ck iu mimi 😘</h1>
+      <p id="ld-text">Đang chuẩn bị chợ đêm...</p>
+      <div class="ld-bar"><i id="ld-fill"></i></div>
+      <div id="ld-tip"></div>
+      <div id="ld-slow">Tải lâu hơn bình thường... <a href="" onclick="location.reload();return false">Tải lại trang</a></div>
+    </div>
+    <form id="login" autocomplete="on">
+      <h2>🎄 Chợ đêm ck iu mimi 😘</h2>
+      <p>Nhập mật khẩu để vào</p>
+      <div class="pw">
+        <input id="login-pass" type="password" name="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" required />
+        <button type="button" id="login-eye" aria-label="Hiện / ẩn mật khẩu">👁</button>
+      </div>
+      <button type="submit" id="login-go" class="go">Vào chợ đêm</button>
+      <p id="login-msg"></p>
+    </form>
+  </div>
+  <script>
+    // màn hình chờ: tuyết, mẹo, thanh tiến trình. court.js gọi __loading.set(%, chữ) và __loading.done()
+    (function () {
+      var snow = document.getElementById('ld-snow')
+      for (var i = 0; i < 46; i++) {
+        var s = document.createElement('i'), r = 2 + Math.random() * 4
+        s.style.cssText = 'left:' + Math.random() * 100 + '%;width:' + r + 'px;height:' + r + 'px;animation-duration:' + (5 + Math.random() * 7) + 's;animation-delay:-' + Math.random() * 10 + 's;--dx:' + (Math.random() * 60 - 30) + 'px;opacity:' + (0.4 + Math.random() * 0.5)
+        snow.appendChild(s)
+      }
+      var tips = ['Kéo chuột / vuốt nửa phải màn hình để xoay góc nhìn', 'Cuộn chuột hoặc chụm hai ngón để zoom (khi đứng yên)', 'Lại gần lâu đài Disneyland để mở bảng điều khiển 🏰', 'Thử vòng quay may mắn để chọn quán ăn nhé 🎡', 'Đi qua cổng ShopeeFood ở cuối phố để xem thêm quán']
+      var tip = document.getElementById('ld-tip'), ti = Math.floor(Math.random() * tips.length)
+      tip.textContent = '💡 ' + tips[ti]
+      var timer = setInterval(function () { ti = (ti + 1) % tips.length; tip.textContent = '💡 ' + tips[ti] }, 3500)
+      var start = Date.now()
+      var slow = setTimeout(function () { document.getElementById('ld-slow').style.display = 'block' }, 15000)
+      var el = document.getElementById('loader')
+      window.__loading = {
+        set: function (p, text) {
+          document.getElementById('ld-fill').style.width = Math.max(6, Math.min(100, p)) + '%'
+          if (text) document.getElementById('ld-text').textContent = text
+        },
+        done: function () {
+          this.set(100, 'Xong rồi! Chúc bạn Giáng sinh vui vẻ 🎄')
+          var wait = Math.max(0, 1300 - (Date.now() - start)) + 250 // hiện đủ lâu để không nhấp nháy
+          setTimeout(function () {
+            el.classList.add('hide')
+            clearInterval(timer)
+            clearTimeout(slow)
+            setTimeout(function () { el.remove() }, 900)
+          }, wait)
+        },
+      }
+    })()
+  </script>
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div class="btns">
+      <button id="castle-go" aria-label="Về Disneyland">🏰</button>
+      <button id="reload" aria-label="Tải lại trang">🔄</button>
+    </div>
+  </div>
+  <div id="music"></div>
+  <div id="songs"></div>
+  <div id="boost">⚡ chạy nhanh</div>
+  <div id="hint"></div>
+  <div id="panel"></div>
+  <div id="rand"></div>
+  <div id="list"><button id="list-close">Đóng ✕</button><div id="list-items"></div></div>
+  <div id="bar"><div id="progress"></div></div>
+  <div id="swipe"><i></i></div>
+  <script type="module" src="boot.js"></script>
+</body>
+</html>

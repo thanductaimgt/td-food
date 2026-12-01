@@ -1,0 +1,30 @@
+{
+  "name": "Chợ đêm ck iu mimi 😘",
+  "short_name": "Chợ đêm mimi",
+  "description": "Chợ đêm 3D: đi dạo qua các quán ShopeeFood",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ee4d2d",
+  "theme_color": "#ee4d2d",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
