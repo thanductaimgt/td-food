@@ -903,10 +903,13 @@ const joy = { x: 0, y: 0, sprint: false }
 const SWIPE_DEAD = 10 // px: dưới ngưỡng này coi là chạm (tap)
 const SWIPE_FULL = 46 // px: vuốt tới đây là chạy hết tốc độ thường
 const SWIPE_SPRINT = 120 // px: vuốt xa hơn thì chạy nhanh
-const PINCH_NEAR = 170 // px: hai ngón đặt gần nhau (dù khác nửa màn hình) cũng coi là zoom
+const PINCH_NEAR = 170 // px: hai ngón đặt gần nhau (dù khác nửa màn hình) coi ngay là zoom
+const PINCH_GRACE = 350 // ms: ngón đầu mới chạm / mới nhúc nhích chưa lâu thì ngón thứ hai vẫn có thể là zoom
+const DECIDE_PX = 14 // px: hai ngón khác nửa màn hình phải di chuyển tới mức này mới phân biệt được zoom hay (chạy + xoay)
 const swipeEl = $('swipe')
-const ptrs = new Map() // pointerId -> { x, y, x0, y0, t0, moved, role: 'move' | 'look' | 'pinch' | 'none' }
+const ptrs = new Map() // pointerId -> { x, y, x0, y0, t0, moved, moveAt, role: 'move' | 'look' | 'pinch' | 'wait' | 'none' }
 let pinch = null // { ids: [a, b], d0, z0 }
+let pair = null // { ids: [a, b] }: hai ngón khác nửa màn hình vừa chạm, chưa rõ là zoom hay (chạy + xoay)
 let joyId = null
 function resetJoy() {
   joy.x = joy.y = 0
@@ -915,11 +918,20 @@ function resetJoy() {
   swipeEl.style.display = 'none'
   swipeEl.classList.remove('sprint')
 }
-function updateJoy(p) {
+function startJoy(id, p) {
+  joyId = id
+  swipeEl.style.left = `${p.x0}px`
+  swipeEl.style.top = `${p.y0}px`
+  swipeEl.firstElementChild.style.transform = ''
+}
+function updateJoy(p, ts) {
   const dx = p.x - p.x0
   const dy = p.y - p.y0
   const len = Math.hypot(dx, dy)
-  if (len > SWIPE_DEAD) p.moved = true
+  if (len > SWIPE_DEAD && !p.moved) {
+    p.moved = true
+    p.moveAt = ts
+  }
   if (!p.moved) return
   const mag = Math.min(len / SWIPE_FULL, 1)
   joy.x = (dx / len) * mag
@@ -930,9 +942,29 @@ function updateJoy(p) {
   const k = Math.min(len, 38) / len
   swipeEl.firstElementChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`
 }
+function updateLook(p, ts, dx, dy) {
+  if (!p.moved) {
+    if (Math.hypot(p.x - p.x0, p.y - p.y0) <= SWIPE_DEAD) return
+    p.moved = true
+    p.moveAt = ts
+    canvas.classList.add('dragging')
+    lookBy(p.x - p.x0, p.y - p.y0)
+  } else lookBy(dx, dy)
+}
+function startPinch(aId, a, bId, b, d0) {
+  a.role = b.role = 'pinch'
+  a.moved = b.moved = true // không còn là chạm (tap)
+  resetJoy() // zoom chỉ khi đứng yên
+  pinch = { ids: [aId, bId], d0: Math.max(d0, 20), z0: zoomTarget }
+}
 const pinchDist = () => {
   const [a, b] = pinch.ids.map(id => ptrs.get(id))
   return Math.hypot(a.x - b.x, a.y - b.y)
+}
+function applyPinch() {
+  if (isMoving()) return
+  zoomTarget = THREE.MathUtils.clamp((pinch.z0 * pinch.d0) / Math.max(pinchDist(), 20), ZOOM_MIN, ZOOM_MAX)
+  zoom = zoomTarget // bám sát ngón tay
 }
 function endPinch() {
   if (!pinch) return
@@ -942,38 +974,69 @@ function endPinch() {
   }
   pinch = null
 }
+// Hai ngón khác nửa màn hình: zoom nếu hai ngón chủ yếu tiến lại gần / ra xa nhau dọc đường nối, còn không thì là
+// ngón trái chạy + ngón phải xoay góc nhìn độc lập.
+function decidePair(ts) {
+  const [aId, bId] = pair.ids
+  const a = ptrs.get(aId)
+  const b = ptrs.get(bId)
+  const dax = a.x - a.sx
+  const day = a.y - a.sy
+  const dbx = b.x - b.sx
+  const dby = b.y - b.sy
+  const total = Math.hypot(dax, day) + Math.hypot(dbx, dby)
+  if (total < DECIDE_PX) return
+  const ux = b.sx - a.sx
+  const uy = b.sy - a.sy
+  const ul = Math.hypot(ux, uy) || 1
+  const along = Math.abs(((dbx - dax) * ux + (dby - day) * uy) / ul)
+  pair = null
+  if (along / total >= 0.5) {
+    startPinch(aId, a, bId, b, Math.hypot(b.sx - a.sx, b.sy - a.sy))
+    applyPinch()
+    return
+  }
+  for (const [id, q] of [[aId, a], [bId, b]]) {
+    q.role = q.zone
+    if (q.role === 'move') {
+      startJoy(id, q)
+      updateJoy(q, ts)
+    } else updateLook(q, ts, 0, 0)
+  }
+}
 canvas.addEventListener('contextmenu', e => e.preventDefault())
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return
   canvas.setPointerCapture(e.pointerId)
-  const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, moved: false, role: 'look' }
+  const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, sx: e.clientX, sy: e.clientY, t0: e.timeStamp, moved: false, moveAt: 0, role: 'look' }
   if (e.pointerType !== 'mouse') {
-    p.role = e.clientX < window.innerWidth / 2 ? 'move' : 'look'
+    p.role = p.zone = e.clientX < window.innerWidth / 2 ? 'move' : 'look'
     const others = [...ptrs.entries()].filter(([, o]) => o.role === 'move' || o.role === 'look')
-    if (pinch || others.length > 1) p.role = 'none' // ngón thứ ba trở đi bỏ qua
+    if (pinch || pair || others.length > 1) p.role = 'none' // ngón thứ ba trở đi bỏ qua
     else if (others.length === 1) {
       const [otherId, other] = others[0]
-      const sameHalf = other.role === p.role
-      // đang chạy (cần vuốt bên trái đã nhúc nhích) thì ngón thứ hai chỉ để xoay góc nhìn, không bao giờ là zoom
-      if (!isMoving() && (sameHalf || Math.hypot(other.x - p.x, other.y - p.y) < PINCH_NEAR)) {
-        // ngón thứ hai: hai ngón cùng nửa màn hình (hoặc đặt gần nhau) là thao tác zoom
+      const sustained = other.moved && e.timeStamp - other.moveAt > PINCH_GRACE // đã chạy / xoay một lúc: ngón mới là điều khiển thứ hai
+      const sameHalf = other.zone === p.zone
+      if (sustained) {
+        if (sameHalf) p.role = 'none' // mỗi nửa màn hình chỉ nhận một ngón
+      } else {
+        // ngón đầu vừa chạm: nếu đang chạy thì dừng ngay, rồi xét ngón thứ hai là zoom hay điều khiển riêng
         if (other.role === 'move') resetJoy()
-        other.role = p.role = 'pinch'
-        other.moved = p.moved = true // không còn là chạm (tap)
         ptrs.set(e.pointerId, p)
-        pinch = { ids: [otherId, e.pointerId], d0: Math.max(Math.hypot(other.x - p.x, other.y - p.y), 20), z0: zoomTarget }
+        const dist = Math.hypot(other.x - p.x, other.y - p.y)
+        if (sameHalf || dist < PINCH_NEAR) startPinch(otherId, other, e.pointerId, p, dist)
+        else {
+          other.role = p.role = 'wait'
+          other.sx = other.x
+          other.sy = other.y
+          pair = { ids: [otherId, e.pointerId] }
+        }
         return
       }
-      if (sameHalf) p.role = 'none' // mỗi nửa màn hình chỉ nhận một ngón
     }
   }
   ptrs.set(e.pointerId, p)
-  if (p.role === 'move') {
-    joyId = e.pointerId
-    swipeEl.style.left = `${e.clientX}px`
-    swipeEl.style.top = `${e.clientY}px`
-    swipeEl.firstElementChild.style.transform = ''
-  }
+  if (p.role === 'move') startJoy(e.pointerId, p)
 })
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId)
@@ -982,25 +1045,23 @@ canvas.addEventListener('pointermove', e => {
   const dy = e.clientY - p.y
   p.x = e.clientX
   p.y = e.clientY
-  if (p.role === 'move') updateJoy(p)
-  else if (p.role === 'look') {
-    if (!p.moved) {
-      if (Math.hypot(p.x - p.x0, p.y - p.y0) <= SWIPE_DEAD) return
-      p.moved = true
-      canvas.classList.add('dragging')
-      lookBy(p.x - p.x0, p.y - p.y0)
-    } else lookBy(dx, dy)
-  } else if (p.role === 'pinch' && pinch) {
-    if (isMoving()) return
-    zoomTarget = THREE.MathUtils.clamp((pinch.z0 * pinch.d0) / Math.max(pinchDist(), 20), ZOOM_MIN, ZOOM_MAX)
-    zoom = zoomTarget // bám sát ngón tay
-  }
+  if (p.role === 'move') updateJoy(p, e.timeStamp)
+  else if (p.role === 'look') updateLook(p, e.timeStamp, dx, dy)
+  else if (p.role === 'pinch' && pinch) applyPinch()
+  else if (p.role === 'wait' && pair) decidePair(e.timeStamp)
 })
 const pointerEnd = e => {
   const p = ptrs.get(e.pointerId)
   if (!p) return
   ptrs.delete(e.pointerId)
   if (p.role === 'pinch') endPinch()
+  if (p.role === 'wait' && pair) {
+    for (const id of pair.ids) {
+      const q = ptrs.get(id)
+      if (q) q.role = 'none'
+    }
+    pair = null
+  }
   if (p.role === 'move' && joyId === e.pointerId) resetJoy()
   if (![...ptrs.values()].some(o => o.moved && o.role === 'look')) canvas.classList.remove('dragging')
   const wasTap = !p.moved && (p.role === 'move' || p.role === 'look') && e.timeStamp - p.t0 < 500
@@ -1011,6 +1072,7 @@ canvas.addEventListener('pointercancel', pointerEnd)
 window.addEventListener('blur', () => {
   ptrs.clear()
   pinch = null
+  pair = null
   resetJoy()
   canvas.classList.remove('dragging')
 })
