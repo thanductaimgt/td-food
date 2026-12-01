@@ -856,6 +856,29 @@ $('hint').textContent = IS_MOBILE
   ? '👈 Vuốt nửa trái để chạy (vuốt xa = chạy nhanh ⚡) · 👉 vuốt nửa phải để xoay góc nhìn · 2 ngón để zoom · Bảng điều khiển ở Disneyland 🏰'
   : 'WASD / mũi tên để đi (giữ lâu hoặc Shift = chạy nhanh ⚡) · kéo chuột để xoay góc nhìn · cuộn chuột để zoom · Bảng điều khiển ở Disneyland 🏰'
 
+// ---- điện thoại: chơi ngang ----
+// PWA đã cài thì manifest đã khoá ngang. Trên tab trình duyệt (Android Chrome): ở lần chạm đầu tiên thử khoá hướng ngang,
+// nếu chưa được thì vào toàn màn hình rồi khoá (API yêu cầu toàn màn hình). iPhone không cho khoá hướng nên dùng màn hình nhắc xoay ngang (#rotate).
+if (IS_MOBILE) {
+  const lockLandscape = () => screen.orientation?.lock?.('landscape').then(() => true, () => false) ?? Promise.resolve(false)
+  const tryLock = async () => {
+    if (await lockLandscape()) return
+    const el = document.documentElement
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      try {
+        await el.requestFullscreen({ navigationUI: 'hide' })
+        await lockLandscape()
+      } catch {}
+    }
+  }
+  const onFirstTap = () => {
+    window.removeEventListener('pointerup', onFirstTap)
+    tryLock()
+  }
+  window.addEventListener('pointerup', onFirstTap)
+  $('rotate-skip').addEventListener('click', () => document.body.classList.add('allow-portrait'))
+}
+
 // ---- góc nhìn + zoom ----
 let camHeading = Math.PI // hướng camera nhìn (0 = về phía +z, π = về phía -z, đi vào phố)
 let camElev = CAM_ELEV0 // góc ngẩng của camera: lớn = nhìn từ trên cao xuống
@@ -1660,7 +1683,7 @@ function resize() {
   const h = window.innerHeight
   renderer.setSize(w, h, false)
   camera.aspect = w / h
-  camera.fov = w < h ? 74 : 50
+  camera.fov = w < h ? 74 : IS_MOBILE ? 58 : 50 // điện thoại nằm ngang: góc rộng hơn một chút vì màn hình thấp
   camera.updateProjectionMatrix()
 }
 window.addEventListener('resize', resize)

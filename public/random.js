@@ -123,7 +123,8 @@ export function createRandomPicker({ stalls, imgUrl, onGo, onOpen }) {
   let winnerIdx = -1
 
   function sizeWheel() {
-    wheelSize = Math.round(Math.max(200, Math.min(320, window.innerWidth - 80, window.innerHeight * 0.4)))
+    const landscape = window.innerWidth > window.innerHeight * 1.2 // điện thoại nằm ngang: vòng quay đặt bên trái nên được to theo chiều cao
+    wheelSize = Math.round(Math.max(150, landscape ? Math.min(340, window.innerHeight - 90) : Math.min(320, window.innerWidth - 80, window.innerHeight * 0.4)))
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     wheelCanvas.width = wheelCanvas.height = Math.round(wheelSize * dpr)
     wheelCanvas.style.width = wheelCanvas.style.height = `${wheelSize}px`
