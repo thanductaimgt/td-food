@@ -5,7 +5,7 @@
 // Dữ liệu quán (data/shops.json) được mã hoá AES-256-GCM bằng khoá dẫn xuất từ mật khẩu (PBKDF2-SHA256, 600.000 vòng) và
 // xuất ra data/shops.enc.json; bản rõ không có trong dist/. Trình duyệt nhập đúng mật khẩu mới giải mã được (xem public/auth.js).
 //
-// Cách dùng: node scripts/build-pages.mjs            (cần SITE_PASSWORD, tối thiểu 12 ký tự)
+// Cách dùng: node scripts/build-pages.mjs            (cần SITE_PASSWORD, độ dài tuỳ ý)
 //            node scripts/build-pages.mjs --no-password   (cố ý build bản không khoá, chỉ để thử)
 import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
@@ -15,7 +15,6 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, 'dist')
 const ITERATIONS = 600_000 // khuyến nghị OWASP cho PBKDF2-HMAC-SHA256
-const MIN_LENGTH = 12
 
 try {
   process.loadEnvFile(path.join(ROOT, '.env')) // .env đã nằm trong .gitignore
@@ -23,15 +22,9 @@ try {
 
 const noPassword = process.argv.includes('--no-password')
 const password = process.env.SITE_PASSWORD
-if (!noPassword) {
-  if (!password) {
-    console.error('Thiếu SITE_PASSWORD. Đặt biến môi trường (hoặc secret SITE_PASSWORD trên GitHub), hoặc chạy với --no-password để build bản không khoá.')
-    process.exit(1)
-  }
-  if (password.length < MIN_LENGTH) {
-    console.error(`SITE_PASSWORD quá ngắn (tối thiểu ${MIN_LENGTH} ký tự). Dùng một cụm từ dài, ví dụ 4–5 từ ngẫu nhiên.`)
-    process.exit(1)
-  }
+if (!noPassword && !password) {
+  console.error('Thiếu SITE_PASSWORD. Đặt biến môi trường (hoặc secret SITE_PASSWORD trên GitHub), hoặc chạy với --no-password để build bản không khoá.')
+  process.exit(1)
 }
 
 const shopsFile = path.join(ROOT, 'public', 'data', 'shops.json')
