@@ -875,7 +875,11 @@ const zoomBy = factor => {
 window.addEventListener(
   'wheel',
   e => {
-    if (e.target.closest?.('#list, #rand')) return // danh sách / hộp random tự cuộn
+    if (e.target.closest?.('#list, #rand, #songs')) {
+      // con trỏ đang nằm trong danh sách / hộp random / danh sách nhạc: để chúng tự cuộn, không zoom cảnh 3D
+      if (e.ctrlKey) e.preventDefault() // pinch trên trackpad: không để trình duyệt zoom cả trang
+      return
+    }
     e.preventDefault()
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1
     zoomBy(Math.exp(e.deltaY * unit * (e.ctrlKey ? 0.012 : 0.0013)))

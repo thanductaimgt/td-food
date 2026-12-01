@@ -94,7 +94,7 @@
     #music { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; z-index: -1; }
     #music .music-title { display: none; }
     #music iframe { display: block; width: 200px; height: 113px; border: 0; }
-    #songs { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; z-index: 15; background: rgba(14, 18, 44, .96); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.6); display: none; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+    #songs { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; z-index: 15; background: rgba(14, 18, 44, .96); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.6); display: none; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     #songs.open { display: block; }
     #songs button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; touch-action: manipulation; }
     #songs button .n { width: 24px; text-align: center; color: var(--muted); flex: none; }
