@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { optimize } from './optimize.js'
+import { clampPointSize } from './perf.js'
 
 // Cảnh quanh chợ đêm: làng quê hẻo lánh phủ tuyết. Đồi tuyết ở chân trời, các cụm nhà nhỏ sáng đèn (cửa sổ
 // phát sáng + quầng sáng), khói bếp, rừng thông và đường mòn, trải xa dọc theo con phố.
@@ -130,7 +131,7 @@ export function createVillages(scene) {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   const colorAttr = new THREE.BufferAttribute(colors, 3)
   geo.setAttribute('color', colorAttr)
-  const glow = new THREE.Points(geo, new THREE.PointsMaterial({ size: 4.2, map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, sizeAttenuation: true }))
+  const glow = new THREE.Points(geo, clampPointSize(new THREE.PointsMaterial({ size: 4.2, map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, sizeAttenuation: true }), 72))
   glow.frustumCulled = false
   root.add(glow)
 

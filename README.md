@@ -5,7 +5,7 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 ## Tính năng
 
 - **Phố ẩm thực 3D** (Three.js): quán xếp hai bên phố, quán ưu tiên cao ở gần cổng. Mỗi quầy có mô hình món theo loại (gà rán, cháo, trà sữa, phá lấu, sushi...), bảng hiệu có ảnh quán, quầng sáng neon và dây đèn nhấp nháy.
-- **Mùa Noel**: tuyết rơi + sàn tuyết, tuyết đọng trên mái quầy, cổng chào đỏ vàng và cổng "ShopeeFood" (cam) trang trí Noel (mũ ông già Noel, vòng hoa, dây lá thông có đèn, quà, kẹo gậy, thông). Dọc phố có thông nhỏ, quà, kẹo gậy, người tuyết ở các khe giữa quầy, hàng thông có đèn nháy phía sau và dây đèn giăng ngang phố.
+- **Mùa Noel**: tuyết rơi + sàn tuyết, tuyết đọng trên mái quầy, cổng chào đỏ vàng (cao, phụ đề hiện số quán / mở / đóng) và cổng "ShopeeFood" (cam) trang trí Noel (mũ ông già Noel, vòng hoa, dây lá thông có đèn, quà, kẹo gậy, thông). Dọc phố có thông nhỏ, quà, kẹo gậy, người tuyết ở các khe giữa quầy, hàng thông có đèn nháy phía sau và dây đèn giăng ngang phố.
 - **Lâu đài Disneyland** giữa hồ phun nước cầu vồng (đèn màu, cửa sổ sáng) ở quảng trường đầu phố.
 - **Biển hiệu quán** lớn, nghiêng về phía camera (phóng to thêm trên điện thoại), các quầy cách nhau xa hơn để biển hiệu không che nhau.
 - Nhân vật chính cầm **cây gậy bida vằn trắng đỏ** theo chủ đề Noel.
@@ -17,15 +17,23 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Trạng thái mở cửa**: quán đóng cửa thì tắt đèn và treo bảng "ĐÓNG CỬA" (4 đèn đỏ quanh bảng).
   - Có server: gọi `/api/status` (đọc thật từ ShopeeFood, cache 5 phút).
   - Không có server (GitHub Pages): ước tính từ dữ liệu lưu trong `shops.json` (giờ mở/đóng cửa, và thời điểm mở lại `closedUntil` của quán đang đóng; quán không rõ thì không treo bảng). Chạy `npm run refresh:status` trước khi build để làm mới dữ liệu này.
-- **Điều khiển**: vuốt ở bất cứ đâu trên màn hình để chạy theo hướng vuốt (so với hướng camera nhìn); vuốt xa hơn điểm chạm ban đầu thì chạy nhanh (x3). Máy tính: WASD / mũi tên, giữ lâu hoặc Shift để chạy nhanh. **Camera bám theo hướng nhìn của nhân vật** (kiểu camera follow của Roblox): rẽ trái/phải thì camera quay theo; đi lùi thì camera không quay ngược.
+- **Điều khiển**:
+  - Máy tính: **WASD / mũi tên** để đi (giữ lâu hoặc Shift để chạy nhanh); **nhấn giữ chuột trái và kéo** để xoay góc nhìn (trái/phải, lên/xuống); **cuộn chuột** hoặc thao tác zoom trên trackpad (pinch / hai ngón) để zoom.
+  - Điện thoại: **nửa trái màn hình** vuốt để chạy theo hướng vuốt (so với hướng camera nhìn), vuốt xa hơn điểm chạm ban đầu thì chạy nhanh (x3); **nửa phải màn hình** vuốt để xoay góc nhìn; **hai ngón chụm / bung** để zoom. Chạy và xoay góc nhìn dùng được cùng lúc bằng hai ngón (mỗi ngón một nửa màn hình).
+  - Camera quay quanh nhân vật (không tự quay theo hướng đi); chạm nhẹ (không kéo) vào bảng điều khiển 3D để bấm nút.
 - **Menu quán**: lại gần quầy thì hiện bảng rất trong suốt để nhìn xuyên thấy nhân vật phía sau (camera không đổi góc). Nút **Chia sẻ** dùng menu chia sẻ của điện thoại (Web Share API), không hỗ trợ thì copy link.
 - **Bảng điều khiển 3D ở Disneyland**: lại gần lâu đài thì từ đỉnh tháp "chiếu" lên một bảng điều khiển 3D lơ lửng (hiệu ứng máy chiếu hologram) gồm Nhạc, Váy, Random quán, Danh sách quán, và đổi giao diện Tự động / Ban ngày / Ban đêm. Góc phải trên có nút 🏰 (về Disneyland và mở bảng) và 🔄 (tải lại trang).
-- **Theme sáng / tối**: mặc định trước 17h giờ Việt Nam là ban ngày, từ 17h là ban đêm. Lựa chọn trong bảng điều khiển được ưu tiên nhưng chỉ có hiệu lực trong ngày, sang ngày mới tự về chế độ tự động.
-- **Pet rồng Nam Mỹ** (iguana xanh lá) chạy theo nhân vật; **người bán hàng** (nam/nữ ngẫu nhiên) đứng sau mỗi quầy; ck mặc đồng phục tài xế ShopeeFood (mũ bảo hiểm cam, áo khoác bomber cam có dải phản quang, balo giữ nhiệt). Bảng tên dạng ô thoại có mũi nhọn chỉ vào đầu.
+- **Theme sáng / tối**: mặc định từ 6h sáng đến trước 17h chiều giờ Việt Nam là ban ngày, còn lại là ban đêm. Lựa chọn trong bảng điều khiển được ưu tiên nhưng chỉ có hiệu lực trong ngày, sang ngày mới tự về chế độ tự động.
+- **Pet thằn lằn** (iguana xanh lá) chạy theo nhân vật; **người bán hàng** (nam/nữ ngẫu nhiên) đứng sau mỗi quầy; ck mặc đồng phục tài xế ShopeeFood (mũ bảo hiểm cam, áo khoác bomber cam có dải phản quang, balo giữ nhiệt). Bảng tên dạng ô thoại có mũi nhọn chỉ vào đầu.
 - **Random quán** (nút 🎲 Random): quay ngẫu nhiên trong tất cả quán, hoặc tick chọn một số quán (có nút Chọn tất cả / Bỏ chọn hết / Chỉ quán đang mở). Chọn xong bấm "Đi tới quán" để nhân vật chạy tới quầy. Lựa chọn được nhớ trên máy; dùng `crypto.getRandomValues` nên kết quả không thiên vị.
 - **Cổng "XEM THÊM"** ở cuối phố: đi qua thì mở app ShopeeFood (`public/config.js`, chỉ mở app bình thường, không truyền vị trí). Trên điện thoại chuyển trang trực tiếp, trên máy tính mở tab mới; luôn có nút "Mở ShopeeFood" dự phòng.
 
-## Dữ liệu
+## Hiệu năng
+
+- Tuyết rơi tính hoàn toàn trên GPU (vertex shader), cỡ hạt tuyết / quầng sáng bị chặn trên; ban ngày tuyết nhỏ và mờ hơn.
+- Tự hạ `pixelRatio` khi khung hình chậm kéo dài (nâng lại khi máy thoải mái); bóng đổ vẽ lại mỗi 2 khung hình trên điện thoại.
+- Điện thoại: ít đèn thật hơn, tầm vẽ quầy / người bán ngắn hơn, 1100 hạt tuyết; đèn nhấp nháy và ánh đèn làng cập nhật 10–24 lần/giây thay vì mỗi khung hình; dải ngân hà chỉ tạo khi dùng đến ban đêm.
+
 
 `public/data/shops.json`: mỗi quán có `rank` (thứ tự ưu tiên), `deliveryId`, tên, link, địa chỉ quán, ảnh, tọa độ, `type` (loại món, quyết định mô hình 3D), `brand`, `openTime`/`closeTime`, `closedUntil`. Muốn đổi danh sách thì sửa file này.
 
@@ -50,7 +58,7 @@ Trang tĩnh nên không có `/api/status` thật: dùng bản ước tính theo 
 
 ## Cấu trúc
 
-`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `uniform.js` (đồng phục ShopeeFood) · `seller.js` (người bán) · `iguana.js` (pet rồng Nam Mỹ) · `controlpanel.js` (bảng điều khiển 3D) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
+`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `perf.js` (giới hạn cỡ hạt, tự hạ độ phân giải khi máy yếu) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `uniform.js` (đồng phục ShopeeFood) · `seller.js` (người bán) · `iguana.js` (pet thằn lằn) · `controlpanel.js` (bảng điều khiển 3D) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
 
 ## Ghi nguồn
 

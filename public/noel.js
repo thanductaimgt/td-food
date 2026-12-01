@@ -70,7 +70,9 @@ export function snowGroundTexture() {
 }
 
 // ---- tuyết rơi: toạ độ thế giới, xoay vòng quanh camera ----
-export function createSnowfall(scene, { count = 2200, width = 44, depth = 70, height = 22 } = {}) {
+// Tuyết rơi: toàn bộ chuyển động tính trong vertex shader (GPU), CPU chỉ cập nhật vài uniform mỗi khung hình.
+// Hạt được "cuộn" quanh một tâm trước mặt camera nên luôn có tuyết xung quanh người chơi.
+export function createSnowfall(scene, { count = 2200, width = 44, depth = 70, height = 22, maxPx = 18 } = {}) {
   const c = document.createElement('canvas')
   c.width = c.height = 32
   const g = c.getContext('2d')
@@ -81,41 +83,73 @@ export function createSnowfall(scene, { count = 2200, width = 44, depth = 70, he
   g.fillStyle = grad
   g.fillRect(0, 0, 32, 32)
   const pos = new Float32Array(count * 3)
-  const speed = new Float32Array(count)
-  const phase = new Float32Array(count)
+  const attr = new Float32Array(count * 2) // x: tốc độ rơi, y: pha lắc ngang
   for (let i = 0; i < count; i++) {
     pos[i * 3] = (Math.random() - 0.5) * width
     pos[i * 3 + 1] = Math.random() * height
     pos[i * 3 + 2] = (Math.random() - 0.5) * depth
-    speed[i] = 0.9 + Math.random() * 1.6
-    phase[i] = Math.random() * 6.28
+    attr[i * 2] = 0.9 + Math.random() * 1.6
+    attr[i * 2 + 1] = Math.random() * 6.28
   }
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  const points = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 0.2, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.95, sizeAttenuation: true }))
+  geometry.setAttribute('aFall', new THREE.BufferAttribute(attr, 2))
+  const uniforms = {
+    uTime: { value: 0 },
+    uCenter: { value: new THREE.Vector3() },
+    uSize: { value: 0.2 },
+    uScale: { value: 400 },
+    uOpacity: { value: 0.95 },
+    uMap: { value: new THREE.CanvasTexture(c) },
+  }
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      attribute vec2 aFall;
+      uniform float uTime; uniform vec3 uCenter; uniform float uSize; uniform float uScale;
+      const vec3 BOX = vec3(${width.toFixed(1)}, ${height.toFixed(1)}, ${depth.toFixed(1)});
+      void main() {
+        vec3 p = position;
+        p.y = mod(p.y - aFall.x * uTime, BOX.y);
+        p.x += sin(uTime * 0.7 + aFall.y) * 0.5;
+        p.z += sin(uTime * 0.5 + aFall.y) * 0.4;
+        p.x = mod(p.x - uCenter.x + BOX.x * 0.5, BOX.x) - BOX.x * 0.5 + uCenter.x;
+        p.z = mod(p.z - uCenter.z + BOX.z * 0.5, BOX.z) - BOX.z * 0.5 + uCenter.z;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = min(uSize * uScale / max(-mv.z, 0.1), ${maxPx.toFixed(1)});
+      }`,
+    fragmentShader: `
+      uniform sampler2D uMap; uniform float uOpacity;
+      void main() {
+        vec4 t = texture2D(uMap, gl_PointCoord);
+        gl_FragColor = vec4(1.0, 1.0, 1.0, t.a * uOpacity);
+      }`,
+    transparent: true,
+    depthWrite: false,
+  })
+  const points = new THREE.Points(geometry, material)
   points.frustumCulled = false
   scene.add(points)
   const fwd = new THREE.Vector3()
-  const wrap = (v, center, size) => ((((v - center + size / 2) % size) + size) % size) - size / 2 + center
 
-  function update(dt, t, camera) {
-    const p = geometry.attributes.position.array
+  function update(dt, t, camera, renderer) {
     camera.getWorldDirection(fwd)
     const len = Math.hypot(fwd.x, fwd.z) || 1
-    const cx = camera.position.x + (fwd.x / len) * depth * 0.35
-    const cz = camera.position.z + (fwd.z / len) * depth * 0.35
-    for (let i = 0; i < count; i++) {
-      p[i * 3 + 1] -= speed[i] * dt
-      p[i * 3] += Math.sin(t * 0.7 + phase[i]) * 0.35 * dt
-      p[i * 3 + 2] += Math.cos(t * 0.5 + phase[i]) * 0.2 * dt
-      if (p[i * 3 + 1] < 0) p[i * 3 + 1] += height
-      p[i * 3] = wrap(p[i * 3], cx, width)
-      p[i * 3 + 2] = wrap(p[i * 3 + 2], cz, depth)
-    }
-    geometry.attributes.position.needsUpdate = true
+    uniforms.uTime.value = t
+    uniforms.uCenter.value.set(camera.position.x + (fwd.x / len) * depth * 0.35, 0, camera.position.z + (fwd.z / len) * depth * 0.35)
+    // scale của PointsMaterial gốc = chiều cao khung vẽ / 2 (tính theo pixel thật)
+    const h = renderer ? renderer.getDrawingBufferSize(_size).y : 800
+    uniforms.uScale.value = h / 2
   }
-  return { update }
+  // ban ngày: bông nhỏ hơn, mờ hơn để không giống "chấm bi" trên nền trời xanh
+  function setDay(day) {
+    uniforms.uSize.value = day ? 0.13 : 0.2
+    uniforms.uOpacity.value = day ? 0.8 : 0.95
+  }
+  return { update, setDay }
 }
+const _size = new THREE.Vector2()
 
 // ---- mũ ông già Noel ----
 export function santaHat(scale = 1) {

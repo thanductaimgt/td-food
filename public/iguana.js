@@ -3,7 +3,7 @@ import { santaHat } from './noel.js'
 import { optimize } from './optimize.js'
 import { nameTag } from './nametag.js'
 
-// Pet "rồng Nam Mỹ" (iguana xanh lá): thân dài, mào gai sống lưng, yếm dưới cằm, đuôi dài vằn xanh đậm bò theo sóng.
+// Pet thằn lằn (iguana xanh lá): thân dài, mào gai sống lưng, yếm dưới cằm, đuôi dài vằn xanh đậm bò theo sóng.
 const mats = new Map()
 const mat = (color, opts = {}) => {
   const key = `${color}|${JSON.stringify(opts)}`
@@ -112,7 +112,7 @@ export function createIguana() {
     parent = g
   }
 
-  const tag = nameTag('Rồng Nam Mỹ', { width: 1.2, fontSize: 30 })
+  const tag = nameTag('Thằn lằn', { width: 1.2, fontSize: 30 })
   tag.position.y = 0.95
   root.add(tag)
 
@@ -136,5 +136,5 @@ export function createIguana() {
     dewlap.scale.y = 0.12 + Math.sin(t * 2.2) * 0.008
   }
 
-  return { root, animate, scale: 0.95, name: 'Rồng Nam Mỹ' }
+  return { root, animate, scale: 0.95, name: 'Thằn lằn' }
 }

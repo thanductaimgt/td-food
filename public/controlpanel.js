@@ -4,9 +4,9 @@ import * as THREE from 'three'
 // như máy chiếu hologram. Các nút vẽ trên canvas; chạm / bấm vào nút được xác định bằng raycast.
 const W = 1024
 const H = 655
-const PANEL_W = 6.5
+const PANEL_W = 5.8
 const PANEL_H = (PANEL_W * H) / W
-const GAP = 2.3 // khoảng hở giữa đỉnh lâu đài và mép dưới bảng
+const GAP = 0.9 // khoảng hở giữa đỉnh lâu đài và mép dưới bảng (thấp để bảng nằm gọn trong khung hình)
 
 export function createControlPanel({ anchor, getState, actions }) {
   const group = new THREE.Group()

@@ -16,9 +16,8 @@
     :root { --accent: #ff7a59; --glass: rgba(16, 20, 48, .72); --line: rgba(255,255,255,.14); --text: #eef1ff; --muted: #a9b2de; }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #070b22; color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
     canvas { display: block; width: 100%; height: 100%; }
-    #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
-    #title { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 12px; font-size: 13px; color: var(--muted); min-width: 0; }
-    #title b { display: block; font-size: 15px; color: var(--accent); }
+    @media (pointer: fine) { canvas { cursor: grab; } canvas.dragging { cursor: grabbing; } }
+    #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; pointer-events: none; }
     #hud .btns { display: flex; gap: 6px; pointer-events: auto; flex-wrap: nowrap; flex: none; justify-content: flex-end; }
     #hud .btns button, #hud .btns a { font: inherit; font-size: 12px; text-decoration: none; background: var(--glass); color: var(--text); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 10px; cursor: pointer; }
     #hud .btns button { font-size: 20px; line-height: 1; padding: 7px 10px; }
@@ -93,14 +92,13 @@
 <body>
   <canvas id="c"></canvas>
   <div id="hud">
-    <div id="title"><b>Chợ đêm ck iu mimi 😘</b><span id="sub">Đang tải quán...</span></div>
     <div class="btns">
       <button id="castle-go" aria-label="Về Disneyland">🏰</button>
       <button id="reload" aria-label="Tải lại trang">🔄</button>
     </div>
   </div>
   <div id="boost">⚡ chạy nhanh</div>
-  <div id="hint">Vuốt trên màn hình để chạy · vuốt xa hơn để chạy nhanh ⚡ · Bảng điều khiển ở Disneyland 🏰 · máy tính: WASD / mũi tên</div>
+  <div id="hint"></div>
   <div id="panel"></div>
   <div id="rand"></div>
   <div id="list"><button id="list-close">Đóng ✕</button><div id="list-items"></div></div>

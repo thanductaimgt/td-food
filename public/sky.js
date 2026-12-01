@@ -3,6 +3,7 @@ import * as THREE from 'three'
 // Bầu trời đêm: dải ngân hà (texture tạo bằng nhiễu), sao nhấp nháy, trăng và sao băng.
 // Cả bầu trời xoay rất chậm để có cảm giác chuyển động.
 const R = 150
+const IS_SMALL = window.matchMedia('(pointer: coarse)').matches
 
 function hash3(x, y, z) {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483629)) | 0
@@ -100,13 +101,19 @@ export function createSky(scene, renderer) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), domeMat)
   dome.renderOrder = -10
   spin.add(dome)
-  setTimeout(() => {
-    const tex = new THREE.CanvasTexture(milkyWayCanvas())
-    tex.colorSpace = THREE.SRGBColorSpace
-    domeMat.map = tex
-    domeMat.color.set(0xffffff)
-    domeMat.needsUpdate = true
-  }, 60)
+  let milkyReady = false
+  // texture dải ngân hà tốn CPU (nhiễu từng điểm ảnh): chỉ tạo khi lần đầu cần dùng đến ban đêm
+  function ensureMilky() {
+    if (milkyReady) return
+    milkyReady = true
+    setTimeout(() => {
+      const tex = new THREE.CanvasTexture(milkyWayCanvas(...(IS_SMALL ? [512, 256] : [768, 384])))
+      tex.colorSpace = THREE.SRGBColorSpace
+      domeMat.map = tex
+      domeMat.color.set(0xffffff)
+      domeMat.needsUpdate = true
+    }, 60)
+  }
 
   // sao sáng nhấp nháy
   const N = 2200
@@ -204,6 +211,7 @@ export function createSky(scene, renderer) {
     shootGroup.position.copy(camera.position)
     spin.rotation.y += dt * 0.012
     starMat.uniforms.uTime.value = t
+    starMat.uniforms.uScale.value = renderer.getPixelRatio() * 2.4
 
     shootState.t += dt
     if (shootState.t > shootState.next) {
@@ -257,42 +265,65 @@ export function createSky(scene, renderer) {
   sunGlow.position.copy(sunDisc.position)
   sunGlow.scale.setScalar(95)
   dayGroup.add(sunDisc, sunGlow)
+  // mây: nhiều cụm bông mềm, mép tan dần (không có vòng tròn rõ nét), đáy hơi xám xanh cho có khối
   const cloudTex = (() => {
     const c = document.createElement('canvas')
-    c.width = 256
-    c.height = 128
+    c.width = 512
+    c.height = 256
     const g = c.getContext('2d')
-    const blobs = [[70, 78, 40], [112, 60, 46], [158, 70, 42], [196, 82, 32], [100, 88, 38], [150, 90, 36]]
-    for (const [x, y, r] of blobs) {
+    let seed = 7
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+    const N = 18
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1)
+      const hump = Math.sin(t * Math.PI)
+      const x = 90 + t * 332 + (rnd() - 0.5) * 18
+      const y = 168 - hump * 42 + (rnd() - 0.5) * 16
+      const r = 36 + hump * 40 + rnd() * 14
       const grad = g.createRadialGradient(x, y, 0, x, y, r)
-      grad.addColorStop(0, 'rgba(255,255,255,0.95)')
-      grad.addColorStop(0.65, 'rgba(255,255,255,0.7)')
-      grad.addColorStop(1, 'rgba(255,255,255,0)')
+      for (let k = 0; k <= 8; k++) {
+        const f = k / 8
+        grad.addColorStop(f, `rgba(255,255,255,${(0.8 * (1 - f * f) ** 2).toFixed(3)})`)
+      }
       g.fillStyle = grad
       g.fillRect(x - r, y - r, r * 2, r * 2)
     }
+    g.globalCompositeOperation = 'source-atop'
+    const shade = g.createLinearGradient(0, 100, 0, 220)
+    shade.addColorStop(0, 'rgba(200,214,234,0)')
+    shade.addColorStop(1, 'rgba(176,194,222,0.55)')
+    g.fillStyle = shade
+    g.fillRect(0, 0, 512, 256)
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 1
     return t
   })()
-  const clouds = Array.from({ length: 11 }, (_, i) => {
+  const clouds = Array.from({ length: 9 }, (_, i) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, depthWrite: false, fog: false, transparent: true, opacity: 0.92 }))
     const w = 60 + ((i * 37) % 50)
-    sp.scale.set(w, w * 0.5, 1)
     dayGroup.add(sp)
-    return { sp, az: (i / 11) * Math.PI * 2 + (i % 3) * 0.2, el: 0.14 + ((i * 53) % 30) / 100, speed: 0.004 + (i % 4) * 0.0015 }
+    return { sp, w, az: (i / 9) * Math.PI * 2 + (i % 3) * 0.2, el: 0.14 + ((i * 53) % 30) / 100, speed: 0.004 + (i % 4) * 0.0015 }
   })
+  let cloudK = 0
 
   function setDay(day) {
     dayGroup.visible = day
     tilt.visible = !day
     moonGroup.visible = !day
     shootGroup.visible = !day
+    if (!day) ensureMilky()
   }
   const baseUpdate = update
   function updateAll(dt, t, camera) {
     if (dayGroup.visible) {
       dayGroup.position.copy(camera.position)
+      // màn hình dọc (điện thoại) hẹp hơn nhiều so với bề ngang mây → thu nhỏ mây để thấy cả hình dạng, không bị phóng to thành mảng
+      const k = camera.aspect < 1 ? 0.55 : 1
+      if (k !== cloudK) {
+        cloudK = k
+        for (const c of clouds) c.sp.scale.set(c.w * k, c.w * 0.5 * k, 1)
+      }
       for (const c of clouds) {
         c.az += dt * c.speed
         c.sp.position.set(Math.sin(c.az) * Math.cos(c.el), Math.sin(c.el), -Math.cos(c.az) * Math.cos(c.el)).multiplyScalar(R * 0.85)
