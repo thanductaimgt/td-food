@@ -3,8 +3,8 @@ import * as THREE from 'three'
 // Bảng điều khiển 3D: lơ lửng phía trên đỉnh lâu đài Disneyland, được "chiếu" lên từ đỉnh tháp bằng một chùm sáng
 // như máy chiếu hologram. Các nút vẽ trên canvas; chạm / bấm vào nút được xác định bằng raycast.
 const W = 1024
-const H = 655
-const PANEL_W = 5.8
+const H = 690
+const PANEL_W = 5.5
 const PANEL_H = (PANEL_W * H) / W
 const GAP = 0.9 // khoảng hở giữa đỉnh lâu đài và mép dưới bảng (thấp để bảng nằm gọn trong khung hình)
 
@@ -23,13 +23,16 @@ export function createControlPanel({ anchor, getState, actions }) {
 
   // vị trí các nút (toạ độ canvas)
   const buttons = [
-    { id: 'sound', x: 50, y: 150, w: 450, h: 120 },
-    { id: 'dress', x: 524, y: 150, w: 450, h: 120 },
-    { id: 'random', x: 50, y: 292, w: 450, h: 120 },
-    { id: 'list', x: 524, y: 292, w: 450, h: 120 },
-    { id: 'theme-auto', x: 50, y: 488, w: 296, h: 112 },
-    { id: 'theme-day', x: 364, y: 488, w: 296, h: 112 },
-    { id: 'theme-night', x: 678, y: 488, w: 296, h: 112 },
+    { id: 'sound', x: 50, y: 125, w: 450, h: 104 },
+    { id: 'dress', x: 524, y: 125, w: 450, h: 104 },
+    { id: 'random', x: 50, y: 243, w: 450, h: 104 },
+    { id: 'list', x: 524, y: 243, w: 450, h: 104 },
+    { id: 'song-prev', x: 50, y: 361, w: 120, h: 104 },
+    { id: 'song-list', x: 188, y: 361, w: 648, h: 104 },
+    { id: 'song-next', x: 854, y: 361, w: 120, h: 104 },
+    { id: 'theme-auto', x: 50, y: 534, w: 296, h: 104 },
+    { id: 'theme-day', x: 364, y: 534, w: 296, h: 104 },
+    { id: 'theme-night', x: 678, y: 534, w: 296, h: 104 },
   ]
   let pressed = null
 
@@ -39,6 +42,9 @@ export function createControlPanel({ anchor, getState, actions }) {
       case 'dress': return `👗 Váy: ${s.dress === 'pink' ? 'hồng' : 'xanh băng'}`
       case 'random': return '🎲 Random quán'
       case 'list': return '📋 Danh sách quán'
+      case 'song-prev': return '◀'
+      case 'song-next': return '▶'
+      case 'song-list': return `🎵 ${s.songTitle}`
       case 'theme-auto': return '🕒 Tự động'
       case 'theme-day': return '☀️ Ban ngày'
       default: return '🌙 Ban đêm'
@@ -73,11 +79,11 @@ export function createControlPanel({ anchor, getState, actions }) {
     g.font = 'bold 66px system-ui, sans-serif'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.fillText('🏰 Bảng điều khiển', W / 2, 84)
+    g.fillText('🏰 Bảng điều khiển', W / 2, 70)
     g.fillStyle = '#a9b2de'
     g.font = '36px system-ui, sans-serif'
     g.textAlign = 'left'
-    g.fillText(`Giao diện: ${s.themeDay ? 'ban ngày' : 'ban đêm'}${s.themeMode === 'auto' ? ' (tự động)' : ' (đã chọn, đặt lại sau 0h)'}`, 56, 450)
+    g.fillText(`Giao diện: ${s.themeDay ? 'ban ngày' : 'ban đêm'}${s.themeMode === 'auto' ? ' (tự động)' : ' (đã chọn, đặt lại sau 0h)'}`, 56, 506)
     for (const b of buttons) {
       const sel = selected(b, s)
       const down = pressed === b.id
@@ -89,9 +95,12 @@ export function createControlPanel({ anchor, getState, actions }) {
       g.strokeStyle = '#ff7a59'
       g.stroke()
       g.fillStyle = sel || down ? '#1b0f0a' : '#fff0e8'
-      g.font = `bold ${b.id.startsWith('theme') ? 40 : 46}px system-ui, sans-serif`
+      const size = b.id.startsWith('theme') ? 36 : b.id === 'song-list' ? 36 : 40
+      g.font = `bold ${size}px system-ui, sans-serif`
       g.textAlign = 'center'
-      g.fillText(label(b, s), b.x + b.w / 2, b.y + b.h / 2 + 3)
+      let text = label(b, s)
+      while (text.length > 4 && g.measureText(text).width > b.w - 14) text = text.slice(0, -2).trimEnd() + '…' // tên bài dài thì cắt bớt
+      g.fillText(text, b.x + b.w / 2, b.y + b.h / 2 + 3)
     }
     tex.needsUpdate = true
   }
@@ -210,7 +219,7 @@ export function createControlPanel({ anchor, getState, actions }) {
     }, 160)
     const [kind, arg] = id.split('-')
     if (kind === 'theme') actions.theme(arg)
-    else actions[kind]?.()
+    else actions[kind]?.(arg)
   }
 
   return {

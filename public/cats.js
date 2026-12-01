@@ -53,12 +53,12 @@ export const CAT_STYLES = [
     tail: { len: 1.55, bands: [BLACK, GRAY], bandLen: 0.11 }, // đuôi dài, đen xám đan xen
   },
   {
-    // Mimi: mèo vằn vàng nâu, đốm nâu đậm, mắt xanh lá to, mũi hồng, cằm trắng, bụng kem (theo ảnh)
-    id: 'mimi', name: 'Mimi', base: 0xd9a566, fat: 1.14, scale: 1.0, eye: 0x86c13a, bigEyes: true, muzzle: 0xfff6ea,
-    body: { tabby: { color: 0x7b5232, freq: 5, spots: true }, belly: 0xf2dfc4 },
-    head: { tabby: { color: 0x7b5232 }, forehead: true },
-    earColors: [0xc99259, 0xc99259],
-    tail: { len: 1.0, color: 0xd9a566, rings: 0x7b5232 },
+    // Mimi: mèo vằn nâu sẫm, đốm nâu rất đậm, mắt xanh lá to, mũi hồng, cằm trắng, bụng nâu nhạt (theo ảnh, lông tối hơn bản đầu)
+    id: 'mimi', name: 'Mimi', base: 0x9a6a3c, fat: 1.14, scale: 1.0, eye: 0x86c13a, bigEyes: true, muzzle: 0xfff6ea,
+    body: { tabby: { color: 0x4a2f19, freq: 5, spots: true }, belly: 0xd9bf9a },
+    head: { tabby: { color: 0x4a2f19 }, forehead: true },
+    earColors: [0x865b30, 0x865b30],
+    tail: { len: 1.0, color: 0x9a6a3c, rings: 0x4a2f19 },
   },
   {
     id: 'khoaitay', name: 'Khoai tây', base: 0xf0a040, fat: 0.92, scale: 0.8, headScale: 1.14, eye: 0x2b2118,

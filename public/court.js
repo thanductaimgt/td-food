@@ -9,6 +9,9 @@ import { createSky } from './sky.js'
 import { createCastle } from './castle.js'
 import { createSleigh } from './sleigh.js'
 import { createAudio } from './audio.js'
+import { createMusic } from './music.js'
+import { createBalloonGate } from './gate.js'
+import { requireLogin } from './auth.js'
 import { optimize } from './optimize.js'
 import { createCk } from './ck.js'
 import { createIguana } from './iguana.js'
@@ -42,6 +45,14 @@ const $ = id => document.getElementById(id)
 // ảnh quán ở kích thước nhỏ hơn (CDN hỗ trợ đổi kích thước qua hậu tố trong URL)
 const imgUrl = (url, size) => url.replace(/@resize_ss\d+x\d+!@crop_w\d+_h\d+_cT$/, `@resize_ss${size}x${size}!@crop_w${size}_h${size}_cT`)
 const canvas = $('c')
+
+// ---------- đăng nhập + màn hình chờ ----------
+const loading = window.__loading // màn hình chờ trong index.html
+const paintFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)))
+loading?.set(20, 'Đang kiểm tra tài khoản...')
+await requireLogin() // chưa đăng nhập thì dừng ở đây cho tới khi đăng nhập xong (auth.js)
+loading?.set(35, 'Đang dựng cảnh phố...')
+await paintFrame() // cho màn hình chờ kịp vẽ trước khi dựng cảnh (nặng, chạy đồng bộ)
 
 // ---------- scene ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -90,6 +101,8 @@ const snow = createSnowfall(scene, { count: IS_MOBILE ? 1100 : 2200 })
 const sleigh = createSleigh()
 scene.add(sleigh.root)
 const audio = createAudio()
+const music = createMusic({ mount: $('music') })
+audio.onHoho(sec => music.duck(sec)) // nhạc nhỏ lại khi ông già Noel hô hô hô
 sleigh.state.onShout = () => {
   sleigh.state.shoutDur = Math.max(2.8, audio.hohoDuration + 0.2) // bong bóng chat hiện suốt tiếng cười
   audio.hohoho()
@@ -249,8 +262,13 @@ function buildGate({ z, half, height, title, subtitle, color, trim, stripe, port
   return g
 }
 
-// cổng chào: phụ đề hiện số quán / mở / đóng (cập nhật trong renderSub)
-const startGate = buildGate({ z: START_GATE_Z, half: 12.5, height: 9.2, title: 'CHỢ ĐÊM CK IU MIMI 😘', subtitle: 'Đang tải quán...', color: 0xb3202e, trim: 0xffc83d, stripe: '#d62839' })
+// cổng chào kiểu vòm bóng bay Giáng sinh (gate.js); biển phụ đề hiện số quán / mở / đóng (cập nhật trong renderSub)
+const balloonGate = createBalloonGate({ half: 12.5, subtitle: 'Đang tải quán...' })
+balloonGate.group.position.z = START_GATE_Z
+scene.add(balloonGate.group)
+gates.push({ z: START_GATE_Z, mats: balloonGate.mats, decor: balloonGate.decor })
+balloonGate.bulbs.forEach(([x, y, zz]) => gateBulbs.push({ x, y, z: START_GATE_Z + zz }))
+const startGate = { userData: { setSubtitle: balloonGate.setSubtitle } }
 // cổng "xem thêm": màu ShopeeFood (cam) + phong cách Noel
 const moreGate = buildGate({ z: MORE_GATE_Z, half: 6.8, height: 5.0, title: 'ShopeeFood', subtitle: '🎁 Xem thêm quán · đi qua cổng để mở app', color: 0xee4d2d, trim: 0xfff1d6, stripe: '#ee4d2d', portal: true })
 
@@ -415,6 +433,7 @@ function drawSign(g, w, h, shop, color, img) {
   g.fillText(shop.typeLabel, tx, h - 62)
 }
 
+let pendingSigns = 0 // số ảnh biển hiệu đang tải (màn hình chờ đợi các biển gần nhất tải xong)
 function signTexture(shop, color) {
   const c = document.createElement('canvas')
   c.width = 1000
@@ -428,10 +447,13 @@ function signTexture(shop, color) {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.referrerPolicy = 'no-referrer'
+    pendingSigns++
     img.onload = () => {
       drawSign(g, 1000, 320, shop, color, img)
       tex.needsUpdate = true
+      pendingSigns--
     }
+    img.onerror = () => pendingSigns--
     img.src = imgUrl(shop.image, 200)
   }
   return tex
@@ -922,7 +944,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault())
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return
   canvas.setPointerCapture(e.pointerId)
-  const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: false, role: 'look' }
+  const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, moved: false, role: 'look' }
   if (e.pointerType !== 'mouse') {
     p.role = e.clientX < window.innerWidth / 2 ? 'move' : 'look'
     const others = [...ptrs.entries()].filter(([, o]) => o.role === 'move' || o.role === 'look')
@@ -979,7 +1001,7 @@ const pointerEnd = e => {
   if (p.role === 'pinch') endPinch()
   if (p.role === 'move' && joyId === e.pointerId) resetJoy()
   if (![...ptrs.values()].some(o => o.moved && o.role === 'look')) canvas.classList.remove('dragging')
-  const wasTap = !p.moved && (p.role === 'move' || p.role === 'look') && performance.now() - p.t0 < 500
+  const wasTap = !p.moved && (p.role === 'move' || p.role === 'look') && e.timeStamp - p.t0 < 500
   if (wasTap && e.type === 'pointerup') tapAt(e.clientX, e.clientY)
 }
 canvas.addEventListener('pointerup', pointerEnd)
@@ -1108,17 +1130,42 @@ function openShopeeFood() {
 }
 
 // ---------- nhạc nền ----------
-audio.onChange(() => ctrl3d?.redraw())
-let audioUnlockedAt = -1e9
-// trình duyệt chặn tự phát âm thanh: bật nhạc ở lần chạm / bấm phím đầu tiên
+// tiếng hô hô hô im lặng khi người dùng đã tắt nhạc
+audio.setMuted(music.userOff)
+music.onChange(() => {
+  audio.setMuted(music.userOff)
+  ctrl3d?.redraw()
+  renderSongs()
+})
+// trình duyệt chặn tự phát âm thanh: mở khoá WebAudio ở lần chạm / bấm phím đầu tiên (nhạc tự bắt đầu trong music.js)
 const unlockAudio = () => {
-  audio.start()
-  audioUnlockedAt = performance.now()
+  audio.unlock()
   window.removeEventListener('pointerdown', unlockAudio)
   window.removeEventListener('keydown', unlockAudio)
 }
 window.addEventListener('pointerdown', unlockAudio)
 window.addEventListener('keydown', unlockAudio)
+
+// danh sách bài hát (mở từ bảng điều khiển)
+function renderSongs() {
+  const box = $('songs')
+  box.innerHTML = `<button class="songs-close" id="songs-close">Đóng ✕</button>` + music.tracks
+    .map((t, i) => `<button data-i="${i}" class="${i === music.index ? 'cur' : ''}"><span class="n">${i === music.index && music.isOn() ? '🔊' : i + 1}</span><span class="t"><b>${esc(t.title)}</b><small>${esc(t.artist)}${i === 0 ? ' · mặc định' : ''}</small></span></button>`)
+    .join('')
+}
+renderSongs()
+let songsOpenedAt = 0
+$('songs').addEventListener('click', e => {
+  const btn = e.target.closest('button')
+  if (!btn || performance.now() - songsOpenedAt < 450) return // bỏ qua cú "click ảo" của chính lần chạm vừa mở danh sách
+  if (btn.id === 'songs-close') return $('songs').classList.remove('open')
+  music.select(Number(btn.dataset.i))
+})
+function toggleSongs() {
+  $('list').classList.remove('open')
+  songsOpenedAt = performance.now()
+  $('songs').classList.toggle('open')
+}
 
 // ---------- list ----------
 function teleportTo(stall) {
@@ -1230,14 +1277,18 @@ const CTRL_SHOW_DIST = 9.5
 const CASTLE_TOP_Y = 4.85
 ctrl3d = createControlPanel({
   anchor: new THREE.Vector3(FOUNTAIN.x, CASTLE_TOP_Y, FOUNTAIN.z),
-  getState: () => ({ sound: audio.isOn(), dress: dressName, themeMode, themeDay }),
+  getState: () => ({ sound: music.isOn(), songTitle: music.track.title, dress: dressName, themeMode, themeDay }),
   actions: {
     sound: () => {
-      if (performance.now() - audioUnlockedAt > 700) audio.toggle() // lần chạm đầu tiên vừa bật nhạc rồi
+      if (!music.recentlyStarted) music.toggle() // lần chạm đầu tiên vừa bật nhạc rồi
     },
+    song: arg => (arg === 'prev' ? music.prev() : arg === 'next' ? music.next() : toggleSongs()),
     dress: toggleDress,
     random: () => picker?.open(),
-    list: () => toggleList(),
+    list: () => {
+      $('songs').classList.remove('open')
+      toggleList()
+    },
     theme: setThemeMode,
   },
 })
@@ -1524,8 +1575,17 @@ function tick(dt, render = true) {
   if (render) renderer.render(scene, camera)
 }
 
+let loaderDone = false
+let stallsBuilt = false
+let framesRendered = 0
+const loadStart = performance.now()
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05)
+  // tắt màn hình chờ khi đã có vài khung hình đầu và các biển hiệu gần nhất đã tải xong (tối đa chờ 6 giây)
+  if (!loaderDone && stallsBuilt && ++framesRendered >= 3 && (pendingSigns === 0 || performance.now() - loadStart > 6000)) {
+    loaderDone = true
+    loading?.done()
+  }
   quality.tick(dt)
   tick(dt)
   requestAnimationFrame(frame)
@@ -1543,16 +1603,20 @@ window.addEventListener('resize', resize)
 resize()
 snapCamera()
 
-window.__court = { get picker() { return picker }, ctrl3d, iguana, applyTheme, setThemeMode, get camHeading() { return camHeading }, get camElev() { return camElev }, get zoom() { return zoomTarget }, lookBy, zoomBy, quality, startGate, snapCamera, get themeDay() { return themeDay }, get facing() { return facing }, castle, sleigh, audio, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
+window.__court = { get picker() { return picker }, ctrl3d, iguana, applyTheme, setThemeMode, get camHeading() { return camHeading }, get camElev() { return camElev }, get zoom() { return zoomTarget }, lookBy, zoomBy, quality, startGate, snapCamera, get themeDay() { return themeDay }, get facing() { return facing }, castle, sleigh, audio, music, snow, decorGroups, renderer, camera, tick, sky, scene, gates, hero, stalls, cats, teleportTo, get boost() { return boost }, ck, villages, MORE_GATE_Z }
 
+loading?.set(55, 'Đang tải danh sách quán...')
 fetch('data/shops.json')
   .then(res => {
     if (!res.ok) throw new Error('Không tải được danh sách quán')
     return res.json()
   })
   .then(({ shops }) => {
+    loading?.set(72, 'Đang dựng các quầy hàng...')
     shops.forEach(buildStall)
     initBulbs()
+    stallsBuilt = true
+    loading?.set(88, 'Đang tải biển hiệu quán...')
     shopCount = shops.length
     buildList(shops)
     picker = createRandomPicker({ stalls, imgUrl, onGo: teleportTo, onOpen: () => toggleList(false) })
@@ -1561,6 +1625,7 @@ fetch('data/shops.json')
   })
   .catch(error => {
     startGate.userData.setSubtitle(`Lỗi: ${error.message}`)
+    loading?.set(30, `Lỗi: ${error.message}. Thử tải lại trang.`)
   })
 
 applyTheme(wantDay())

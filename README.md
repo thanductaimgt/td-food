@@ -5,12 +5,12 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 ## Tính năng
 
 - **Phố ẩm thực 3D** (Three.js): quán xếp hai bên phố, quán ưu tiên cao ở gần cổng. Mỗi quầy có mô hình món theo loại (gà rán, cháo, trà sữa, phá lấu, sushi...), bảng hiệu có ảnh quán, quầng sáng neon và dây đèn nhấp nháy.
-- **Mùa Noel**: tuyết rơi + sàn tuyết, tuyết đọng trên mái quầy, cổng chào đỏ vàng (cao, phụ đề hiện số quán / mở / đóng) và cổng "ShopeeFood" (cam) trang trí Noel (mũ ông già Noel, vòng hoa, dây lá thông có đèn, quà, kẹo gậy, thông). Dọc phố có thông nhỏ, quà, kẹo gậy, người tuyết ở các khe giữa quầy, hàng thông có đèn nháy phía sau và dây đèn giăng ngang phố.
+- **Mùa Noel**: tuyết rơi + sàn tuyết, tuyết đọng trên mái quầy, cổng chào vòm bóng bay Giáng sinh (đỏ - xanh thông - vàng, kẹo gậy, kẹo bạc hà xoắn, sao vàng, dây cờ chữ "CHỢ ĐÊM / CK IU MIMI", biển phụ đề số quán / mở / đóng; `gate.js`) và cổng "ShopeeFood" (cam) trang trí Noel (mũ ông già Noel, vòng hoa, dây lá thông có đèn, quà, kẹo gậy, thông). Dọc phố có thông nhỏ, quà, kẹo gậy, người tuyết ở các khe giữa quầy, hàng thông có đèn nháy phía sau và dây đèn giăng ngang phố.
 - **Lâu đài Disneyland** giữa hồ phun nước cầu vồng (đèn màu, cửa sổ sáng) ở quảng trường đầu phố.
 - **Biển hiệu quán** lớn, nghiêng về phía camera (phóng to thêm trên điện thoại), các quầy cách nhau xa hơn để biển hiệu không che nhau.
 - Nhân vật chính cầm **cây gậy bida vằn trắng đỏ** theo chủ đề Noel.
 - **Xe chó kéo ông già Noel** bay ngang qua phố thỉnh thoảng (khoảng 40–80 giây một lần, lần đầu sau ~14 giây), kèm tiếng "hô hô hô" (đoạn âm thanh thật `public/audio/hohoho.mp3`) và bong bóng chat.
-- **Nhạc nền Noel** tổng hợp bằng WebAudio (Jingle Bells + We Wish You a Merry Christmas, không cần file âm thanh); bật ở lần chạm / bấm phím đầu tiên, nút "Nhạc" để tắt/bật.
+- **Nhạc nền** phát qua YouTube IFrame API (`music.js`, video chính thức; không lưu file nhạc có bản quyền trong repo): mặc định *All I Want for Christmas Is You* (Mariah Carey), kèm *Last Christmas* (Ariana Grande) và các bài của Billie Eilish. Đổi bài / bật tắt trong bảng điều khiển 3D (◀ ▶ hoặc bấm tên bài để mở danh sách). Bắt đầu ở lần chạm / bấm phím đầu tiên (trình duyệt chặn tự phát). Khung trình phát nhỏ nằm ở góc trên trái (điều khoản YouTube yêu cầu trình phát phải nhìn thấy). Tiếng "hô hô hô" của ông già Noel vẫn là file âm thanh riêng (`audio.js`) và làm nhạc nhỏ lại trong giây lát.
 - Nhân vật chính **"vk iu mimi 😘"** và **"ck iu mimi 😘"** (shipper ShopeeFood: mũ bảo hiểm và đồng phục cam, tay xách túi giữ nhiệt giao hàng) chạy theo; cùng 6 chú mèo, tất cả đội mũ/quàng khăn Noel.
 - **Cảnh quanh chợ**: làng quê hẻo lánh phủ tuyết — đồi tuyết ở chân trời, các cụm nhà sáng đèn (cửa sổ phát sáng, khói bếp), rừng thông thưa (`village.js`).
 - **Ban đêm**: dải ngân hà + sao nhấp nháy + trăng + sao băng, bầu trời xoay rất chậm.
@@ -27,7 +27,7 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Bảng điều khiển 3D ở Disneyland**: lại gần lâu đài thì từ đỉnh tháp "chiếu" lên một bảng điều khiển 3D lơ lửng (hiệu ứng máy chiếu hologram) gồm Nhạc, Váy, Random quán, Danh sách quán, và đổi giao diện Tự động / Ban ngày / Ban đêm. Góc phải trên có nút 🏰 (về Disneyland và mở bảng) và 🔄 (tải lại trang).
 - **Theme sáng / tối**: mặc định từ 6h sáng đến trước 17h chiều giờ Việt Nam là ban ngày, còn lại là ban đêm. Lựa chọn trong bảng điều khiển được ưu tiên nhưng chỉ có hiệu lực trong ngày, sang ngày mới tự về chế độ tự động.
 - **Pet thằn lằn** (iguana xanh lá) chạy theo nhân vật; **người bán hàng** (nam/nữ ngẫu nhiên) đứng sau mỗi quầy; ck mặc đồng phục tài xế ShopeeFood (mũ bảo hiểm cam, áo khoác bomber cam có dải phản quang, balo giữ nhiệt). Bảng tên dạng ô thoại có mũi nhọn chỉ vào đầu.
-- **Random quán** (nút 🎲 Random): quay ngẫu nhiên trong tất cả quán, hoặc tick chọn một số quán (có nút Chọn tất cả / Bỏ chọn hết / Chỉ quán đang mở). Chọn xong bấm "Đi tới quán" để nhân vật chạy tới quầy. Lựa chọn được nhớ trên máy; dùng `crypto.getRandomValues` nên kết quả không thiên vị.
+- **Random quán = vòng quay may mắn** (nút 🎲 Random): các quán được chọn trở thành các ô trên vòng quay (tick chọn trong danh sách bên dưới; có nút Chọn tất cả / Bỏ chọn hết / Chỉ quán đang mở), bấm QUAY để quay rồi dừng ở một quán. Kết quả chọn bằng `crypto.getRandomValues` (không thiên vị) trước, vòng quay chỉ quay tới đúng ô đó. Chốt xong bấm "Đi tới quán". Lựa chọn được nhớ trên máy.
 - **Cổng "XEM THÊM"** ở cuối phố: đi qua thì mở app ShopeeFood (`public/config.js`, chỉ mở app bình thường, không truyền vị trí). Trên điện thoại chuyển trang trực tiếp, trên máy tính mở tab mới; luôn có nút "Mở ShopeeFood" dự phòng.
 
 ## Hiệu năng
@@ -60,7 +60,7 @@ Trang tĩnh nên không có `/api/status` thật: dùng bản ước tính theo 
 
 ## Cấu trúc
 
-`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (nhạc, hô hô hô) · `optimize.js` (gộp mesh giảm draw call) · `perf.js` (giới hạn cỡ hạt, tự hạ độ phân giải khi máy yếu) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `uniform.js` (đồng phục ShopeeFood) · `seller.js` (người bán) · `iguana.js` (pet thằn lằn) · `controlpanel.js` (bảng điều khiển 3D) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
+`court.js` (cảnh, quầy, đèn, điều khiển) · `random.js` (random quán) · `castle.js` (lâu đài) · `noel.js` (trang trí, tuyết) · `sleigh.js` (xe ông già Noel) · `audio.js` (hô hô hô) · `music.js` (nhạc YouTube) · `gate.js` (cổng bóng bay) · `auth.js` (đăng nhập Google) · `optimize.js` (gộp mesh giảm draw call) · `perf.js` (giới hạn cỡ hạt, tự hạ độ phân giải khi máy yếu) · `character.js` (nhân vật) · `cats.js` (mèo) · `props.js` (mô hình món) · `sky.js` (bầu trời) · `status.js` (trạng thái mở cửa) · `config.js` (link mở app) · `ck.js` (nhân vật ck) · `uniform.js` (đồng phục ShopeeFood) · `seller.js` (người bán) · `iguana.js` (pet thằn lằn) · `controlpanel.js` (bảng điều khiển 3D) · `village.js` (cảnh làng tuyết) · `nametag.js` · `vendor/three` (three@0.187.0, MIT).
 
 ## Ghi nguồn
 
