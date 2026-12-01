@@ -137,42 +137,6 @@
     #login #g-btn { min-height: 44px; display: flex; justify-content: center; }
     body.need-login #loader .ld-center { display: none; }
     body.need-login #login { display: flex; }
-    /* ---- điện thoại: chơi ngang (landscape) ---- */
-    #rotate { display: none; position: fixed; inset: 0; z-index: 90; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: rgba(5, 8, 24, .94); color: var(--text); }
-    #rotate .ph { font-size: 64px; animation: rotphone 2.4s ease-in-out infinite; }
-    @keyframes rotphone { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-    #rotate b { font-size: 18px; color: #ffd9cf; }
-    #rotate small { color: var(--muted); font-size: 13px; }
-    #rotate button { font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
-    @media (orientation: portrait) and (pointer: coarse) { body:not(.allow-portrait) #rotate { display: flex; } }
-    @media (pointer: coarse) and (orientation: landscape) {
-      #hud { padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left)); }
-      #hud .btns button { font-size: 18px; padding: 5px 9px; }
-      #hint { max-width: min(560px, calc(100vw - 32px)); font-size: 12px; padding: 4px 10px; }
-      #panel { left: auto; right: calc(12px + env(safe-area-inset-right)); max-width: min(360px, 46vw); margin: 0; padding: 8px 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
-      #panel h2 { font-size: 14px; }
-      #panel p { margin: 2px 0; font-size: 12px; }
-      #panel .row { margin-top: 6px; }
-      #panel a, #panel button { font-size: 13px; padding: 6px 10px; }
-      #boost { top: calc(8px + env(safe-area-inset-top)); }
-      #loader .ld-tree { width: 84px; height: 102px; }
-      #loader h1 { margin: 6px 0 2px; font-size: 18px; }
-      #loader #ld-text { margin-bottom: 8px; }
-      #loader #ld-tip { margin-top: 8px; min-height: 1.4em; }
-      #login { padding: 16px 20px; gap: 10px; }
-      /* hộp random: vòng quay bên trái, phần còn lại bên phải */
-      .rand-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); column-gap: 14px; width: min(840px, 100%); height: 100%; overflow: hidden; padding: 10px 14px; }
-      .rand-head { grid-column: 1 / -1; margin-bottom: 4px; }
-      .rand-wheel-wrap { grid-column: 1; grid-row: 2 / span 5; align-self: center; margin: 4px 0; }
-      .rand-stage, .rand-actions, .rand-opts, .rand-tools, .rand-list { grid-column: 2; }
-      .rand-stage { min-height: 70px; margin-bottom: 6px; padding: 6px 10px; }
-      .rand-actions { margin-bottom: 6px; }
-      .rand-actions button, .rand-actions a { padding: 7px 12px; }
-      .rand-opts { margin-bottom: 4px; }
-      .rand-tools { margin-bottom: 6px; }
-      .rand-list { min-height: 0; }
-      #songs { max-height: calc(100vh - 24px); }
-    }
     #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.1); pointer-events: none; }
     #progress { height: 100%; width: 0; background: var(--accent); }
         @media (pointer: coarse) { #panel { bottom: calc(24px + env(safe-area-inset-bottom)); } #hint { bottom: calc(24px + env(safe-area-inset-bottom)); } }
@@ -182,12 +146,6 @@
   </style>
 </head>
 <body>
-  <div id="rotate">
-    <div class="ph">📱</div>
-    <b>Xoay ngang điện thoại để chơi nhé</b>
-    <small>Chợ đêm được thiết kế cho màn hình ngang</small>
-    <button id="rotate-skip">Vẫn chơi ở chế độ dọc</button>
-  </div>
   <div id="loader">
     <div class="ld-lights"></div><div class="ld-lights b"></div><div class="ld-lights c"></div>
     <div class="ld-snow" id="ld-snow"></div>
