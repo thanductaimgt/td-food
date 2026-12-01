@@ -375,7 +375,8 @@ const seededRandom = n => {
 }
 const lighten = (c, k = 0.45) => '#' + new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHexString()
 
-function drawSign(g, w, h, shop, color, img) {
+// imageRight: quán ở hàng bên trái thì ảnh nằm bên phải biển (đầu biển phía xa người chơi), chữ ở đầu gần nên dễ đọc hơn
+function drawSign(g, w, h, shop, color, img, imageRight = false) {
   g.clearRect(0, 0, w, h)
   g.fillStyle = hex(color)
   g.fillRect(0, 0, w, h)
@@ -396,7 +397,7 @@ function drawSign(g, w, h, shop, color, img) {
   g.restore()
   // ảnh quán (hình vuông bo góc)
   const ps = h - 64
-  const px = 32
+  const px = imageRight ? w - 32 - ps : 32
   const py = 32
   g.save()
   g.beginPath()
@@ -423,23 +424,24 @@ function drawSign(g, w, h, shop, color, img) {
   g.font = `bold ${shop.rank > 99 ? 30 : 38}px system-ui, sans-serif`
   g.fillText(`#${shop.rank}`, px + 14, py + 16)
   // tên (to, tối đa 2 dòng) + loại món
-  const tx = px + ps + 36
+  const tx = imageRight ? 48 : px + ps + 36
+  const textW = imageRight ? px - 36 - tx : w - tx - 40
   g.textAlign = 'left'
   g.fillStyle = '#2f2118'
   g.font = 'bold 76px system-ui, sans-serif'
-  wrapText(g, shop.name.split(' - ')[0], tx, 104, w - tx - 40, 82, 2)
+  wrapText(g, shop.name.split(' - ')[0], tx, 104, textW, 82, 2)
   g.fillStyle = '#7a5d4a'
   g.font = '46px system-ui, sans-serif'
   g.fillText(shop.typeLabel, tx, h - 62)
 }
 
 let pendingSigns = 0 // số ảnh biển hiệu đang tải (màn hình chờ đợi các biển gần nhất tải xong)
-function signTexture(shop, color) {
+function signTexture(shop, color, imageRight) {
   const c = document.createElement('canvas')
   c.width = 1000
   c.height = 320
   const g = c.getContext('2d')
-  drawSign(g, 1000, 320, shop, color, null)
+  drawSign(g, 1000, 320, shop, color, null, imageRight)
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 4
@@ -449,7 +451,7 @@ function signTexture(shop, color) {
     img.referrerPolicy = 'no-referrer'
     pendingSigns++
     img.onload = () => {
-      drawSign(g, 1000, 320, shop, color, img)
+      drawSign(g, 1000, 320, shop, color, img, imageRight)
       tex.needsUpdate = true
       pendingSigns--
     }
@@ -586,12 +588,12 @@ function buildStall(shop) {
   seller.root.rotation.y = (seededRandom(shop.rank * 17 + 1) - 0.5) * 0.3
   group.add(seller.root)
   scene.add(group)
-  stalls.push({ shop, group, color, sign, halo, seller, signLoaded: false, status: null, closed: null })
+  stalls.push({ shop, group, color, sign, halo, seller, left, signLoaded: false, status: null, closed: null })
 }
 
 function loadSign(stall) {
   stall.signLoaded = true
-  stall.sign.material[4] = new THREE.MeshBasicMaterial({ map: signTexture(stall.shop, stall.color) })
+  stall.sign.material[4] = new THREE.MeshBasicMaterial({ map: signTexture(stall.shop, stall.color, stall.left) })
   dimSign(stall)
 }
 
