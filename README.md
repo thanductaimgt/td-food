@@ -20,7 +20,9 @@ Phố ẩm thực 3D về đêm: đi dạo (nhân vật nữ + 6 chú mèo: Múi
 - **Điều khiển**:
   - Máy tính: **WASD / mũi tên** để đi (giữ lâu hoặc Shift để chạy nhanh); **nhấn giữ chuột trái và kéo** để xoay góc nhìn (trái/phải, lên/xuống); **cuộn chuột** hoặc thao tác zoom trên trackpad (pinch / hai ngón) để zoom.
   - Điện thoại: **nửa trái màn hình** vuốt để chạy theo hướng vuốt (so với hướng camera nhìn), vuốt xa hơn điểm chạm ban đầu thì chạy nhanh (x3); **nửa phải màn hình** vuốt để xoay góc nhìn; **hai ngón chụm / bung** để zoom. Chạy và xoay góc nhìn dùng được cùng lúc bằng hai ngón (mỗi ngón một nửa màn hình).
-  - Camera quay quanh nhân vật (không tự quay theo hướng đi); chạm nhẹ (không kéo) vào bảng điều khiển 3D để bấm nút.
+  - Camera quay quanh nhân vật (không tự quay theo hướng đi). Hướng chạy chốt theo góc nhìn lúc bắt đầu chạy: xoay góc nhìn khi đang chạy không làm đổi hướng chạy (chỉ đổi khi bạn đổi hướng bấm / vuốt).
+  - Chỉ zoom được khi đứng yên: đang chạy thì cuộn chuột / pinch bị bỏ qua, và ngón thứ hai chạm khi đang chạy luôn là xoay góc nhìn.
+  - Chạm nhẹ (không kéo) vào bảng điều khiển 3D để bấm nút.
 - **Menu quán**: lại gần quầy thì hiện bảng rất trong suốt để nhìn xuyên thấy nhân vật phía sau (camera không đổi góc). Nút **Chia sẻ** dùng menu chia sẻ của điện thoại (Web Share API), không hỗ trợ thì copy link.
 - **Bảng điều khiển 3D ở Disneyland**: lại gần lâu đài thì từ đỉnh tháp "chiếu" lên một bảng điều khiển 3D lơ lửng (hiệu ứng máy chiếu hologram) gồm Nhạc, Váy, Random quán, Danh sách quán, và đổi giao diện Tự động / Ban ngày / Ban đêm. Góc phải trên có nút 🏰 (về Disneyland và mở bảng) và 🔄 (tải lại trang).
 - **Theme sáng / tối**: mặc định từ 6h sáng đến trước 17h chiều giờ Việt Nam là ban ngày, còn lại là ban đêm. Lựa chọn trong bảng điều khiển được ưu tiên nhưng chỉ có hiệu lực trong ngày, sang ngày mới tự về chế độ tự động.

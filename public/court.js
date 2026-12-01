@@ -843,7 +843,10 @@ function lookBy(dx, dy) {
   camHeading = wrapAngle(camHeading - dx * LOOK_SENS)
   camElev = THREE.MathUtils.clamp(camElev + dy * LOOK_SENS * 0.8, CAM_ELEV_MIN, CAM_ELEV_MAX)
 }
+// chỉ cho zoom khi đứng yên: đang chạy (phím hoặc cần vuốt) thì bỏ qua mọi thao tác zoom, kể cả lúc đang xoay góc nhìn
+const isMoving = () => keys.has('up') || keys.has('down') || keys.has('left') || keys.has('right') || Math.hypot(joy.x, joy.y) > 0.1
 const zoomBy = factor => {
+  if (isMoving()) return
   zoomTarget = THREE.MathUtils.clamp(zoomTarget * factor, ZOOM_MIN, ZOOM_MAX)
 }
 // cuộn chuột, hai ngón trên trackpad, pinch trên trackpad (Chrome/Edge/Firefox gửi wheel kèm ctrlKey)
@@ -862,12 +865,12 @@ let gestureBase = 1
 let gestureOn = false
 window.addEventListener('gesturestart', e => {
   e.preventDefault()
-  gestureOn = !pinch
+  gestureOn = !pinch && !isMoving()
   gestureBase = zoomTarget
 })
 window.addEventListener('gesturechange', e => {
   e.preventDefault()
-  if (gestureOn && e.scale) zoomTarget = THREE.MathUtils.clamp(gestureBase / e.scale, ZOOM_MIN, ZOOM_MAX)
+  if (gestureOn && e.scale && !isMoving()) zoomTarget = THREE.MathUtils.clamp(gestureBase / e.scale, ZOOM_MIN, ZOOM_MAX)
 })
 window.addEventListener('gestureend', e => e.preventDefault())
 
@@ -926,7 +929,9 @@ canvas.addEventListener('pointerdown', e => {
     if (pinch || others.length > 1) p.role = 'none' // ngón thứ ba trở đi bỏ qua
     else if (others.length === 1) {
       const [otherId, other] = others[0]
-      if (other.role === p.role || Math.hypot(other.x - p.x, other.y - p.y) < PINCH_NEAR) {
+      const sameHalf = other.role === p.role
+      // đang chạy (cần vuốt bên trái đã nhúc nhích) thì ngón thứ hai chỉ để xoay góc nhìn, không bao giờ là zoom
+      if (!isMoving() && (sameHalf || Math.hypot(other.x - p.x, other.y - p.y) < PINCH_NEAR)) {
         // ngón thứ hai: hai ngón cùng nửa màn hình (hoặc đặt gần nhau) là thao tác zoom
         if (other.role === 'move') resetJoy()
         other.role = p.role = 'pinch'
@@ -935,6 +940,7 @@ canvas.addEventListener('pointerdown', e => {
         pinch = { ids: [otherId, e.pointerId], d0: Math.max(Math.hypot(other.x - p.x, other.y - p.y), 20), z0: zoomTarget }
         return
       }
+      if (sameHalf) p.role = 'none' // mỗi nửa màn hình chỉ nhận một ngón
     }
   }
   ptrs.set(e.pointerId, p)
@@ -961,6 +967,7 @@ canvas.addEventListener('pointermove', e => {
       lookBy(p.x - p.x0, p.y - p.y0)
     } else lookBy(dx, dy)
   } else if (p.role === 'pinch' && pinch) {
+    if (isMoving()) return
     zoomTarget = THREE.MathUtils.clamp((pinch.z0 * pinch.d0) / Math.max(pinchDist(), 20), ZOOM_MIN, ZOOM_MAX)
     zoom = zoomTarget // bám sát ngón tay
   }
@@ -1294,6 +1301,9 @@ function snapCamera() {
   aimCamera()
 }
 let moreOpened = false
+let wasMoving = false
+let moveAngle = Math.PI // hướng chạy hiện tại trong thế giới (không phụ thuộc camera sau khi bắt đầu chạy)
+let movePhi = 0
 let villageAt = 0
 let bulbsAt = 0
 let shadowFrame = 0
@@ -1412,12 +1422,13 @@ function tick(dt, render = true) {
   boost += ((sprint ? BOOST_MAX : 1) - boost) * Math.min(1, dt * 2.5)
 
   if (moving) {
-    // hướng bấm / vuốt tính theo hướng nhìn của camera: lên = tiến về phía camera đang nhìn
-    const nx = ix / inLen
-    const ny = iy / inLen
-    const cfx = Math.sin(camHeading)
-    const cfz = Math.cos(camHeading)
-    dir.set(-cfx * ny - cfz * nx, 0, -cfz * ny + cfx * nx)
+    // Hướng chạy tính theo hướng nhìn của camera LÚC BẮT ĐẦU chạy (lên = tiến về phía camera đang nhìn). Sau đó chỉ
+    // thay đổi khi người chơi đổi hướng bấm / vuốt (xoay theo đúng góc đổi); xoay góc nhìn không làm đổi hướng chạy.
+    const phi = Math.atan2(ix, -iy) // góc của hướng bấm so với "lên" (cùng chiều kim đồng hồ là dương)
+    if (!wasMoving) moveAngle = camHeading - phi
+    else moveAngle -= wrapAngle(phi - movePhi)
+    movePhi = phi
+    dir.set(Math.sin(moveAngle), 0, Math.cos(moveAngle))
     hero.position.addScaledVector(dir, SPEED * boost * mag * dt)
     const target = Math.atan2(dir.x, dir.z)
     let diff = target - facing
@@ -1427,6 +1438,7 @@ function tick(dt, render = true) {
     const hd = Math.atan2(Math.sin(facing - formHeading), Math.cos(facing - formHeading))
     formHeading += hd * Math.min(1, dt * 1.6)
   }
+  wasMoving = moving
   stalls.forEach(s => pushOut(s, hero.position))
   hero.position.x = THREE.MathUtils.clamp(hero.position.x, -WALK_X, WALK_X)
   hero.position.z = THREE.MathUtils.clamp(hero.position.z, MIN_Z, MAX_Z)
