@@ -72,7 +72,8 @@ export function createBalloonGate({ half = 12.5, title = ['CHỢ ĐÊM', 'CK IU 
   }
 
   // ---------- đường đi của vòm: cột trái → cung elip → cột phải ----------
-  const H0 = 4.2 // chiều cao phần cột thẳng
+  const LIFT = 3.4 // nâng toàn bộ cổng lên cao hơn so với bản đầu (cột dài hơn, các dây cờ / biển / sao đi theo)
+  const H0 = 4.2 + LIFT // chiều cao phần cột thẳng
   const B = 4.6 // độ cao của cung
   const pts = []
   for (let y = 0; y <= H0; y += 0.1) pts.push([-half, y])
@@ -144,8 +145,10 @@ export function createBalloonGate({ half = 12.5, title = ['CHỢ ĐÊM', 'CK IU 
   const canes = [
     [-half - 0.3, 0.2, 1.1, 3.4, 0.25],
     [-half + 1.0, 2.2, 1.3, 3.0, -0.55],
+    [-half - 0.2, 4.6, 1.2, 3.2, -0.2],
     [half + 0.2, 0.2, 1.1, 3.6, -0.18],
     [half - 1.1, 2.6, 1.3, 3.0, 0.5],
+    [half + 0.1, 5.0, 1.2, 3.3, 0.22],
   ]
   for (const [x, y, z, h, rz] of canes) {
     const c = candyCane(1)
@@ -156,7 +159,7 @@ export function createBalloonGate({ half = 12.5, title = ['CHỢ ĐÊM', 'CK IU 
   }
   const topCane = candyCane(1)
   topCane.scale.setScalar(4.6)
-  topCane.position.set(2.6, 8.15, 1.3)
+  topCane.position.set(2.6, 8.15 + LIFT, 1.3)
   topCane.rotation.z = -1.25
   decor.add(topCane)
 
@@ -169,12 +172,14 @@ export function createBalloonGate({ half = 12.5, title = ['CHỢ ĐÊM', 'CK IU 
     return swirlMats.get(tex)
   }
   const swirls = [
-    [-half + 0.1, 4.4, 1.2, 1.15, redSwirl],
+    [-half + 0.1, 4.4 + LIFT, 1.2, 1.15, redSwirl],
     [-half + 1.3, 0.95, 1.3, 1.2, greenSwirl],
-    [half - 0.2, 5.0, 1.2, 1.3, redSwirl],
+    [-half + 0.2, 3.9, 1.3, 1.1, greenSwirl],
+    [half - 0.2, 5.0 + LIFT, 1.2, 1.3, redSwirl],
     [half - 1.2, 1.1, 1.3, 1.25, greenSwirl],
-    [-8.6, 7.4, 1.3, 1.0, redSwirl],
-    [8.2, 7.8, 1.3, 1.05, redSwirl],
+    [half - 0.3, 4.0, 1.3, 1.15, redSwirl],
+    [-8.6, 7.4 + LIFT, 1.3, 1.0, redSwirl],
+    [8.2, 7.8 + LIFT, 1.3, 1.05, redSwirl],
   ]
   for (const [x, y, z, r, tex] of swirls) {
     const d = new THREE.Mesh(new THREE.CircleGeometry(r, 32), swirlMat(tex))
@@ -198,7 +203,7 @@ export function createBalloonGate({ half = 12.5, title = ['CHỢ ĐÊM', 'CK IU 
     star.add(cone)
   }
   star.scale.setScalar(1.4)
-  star.position.set(-6.3, 9.0, 1.2)
+  star.position.set(-6.3, 9.0 + LIFT, 1.2)
   decor.add(star)
   optimize(decor, { flatten: true })
 
@@ -256,8 +261,8 @@ export function createBalloonGate({ half = 12.5, title = ['CHỢ ĐÊM', 'CK IU 
       root.add(f)
     })
   }
-  hangRow(title[0], { xa: 6.8, ya: 8.5, yc: 7.5, pitch: 1.75 })
-  hangRow(title[1], { xa: 10.3, ya: 7.0, yc: 6.0, pitch: 1.78 })
+  hangRow(title[0], { xa: 6.8, ya: 8.5 + LIFT, yc: 7.5 + LIFT, pitch: 1.75 })
+  hangRow(title[1], { xa: 10.3, ya: 7.0 + LIFT, yc: 6.0 + LIFT, pitch: 1.78 })
 
   // ---------- biển phụ đề treo giữa cổng ----------
   const PW = 7.6
@@ -287,11 +292,11 @@ export function createBalloonGate({ half = 12.5, title = ['CHỢ ĐÊM', 'CK IU 
     paintPlaque(subtitle)
   })
   const plaque = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), track(new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })))
-  plaque.position.set(0, 3.95, 1.5)
+  plaque.position.set(0, 3.95 + LIFT, 1.5)
   root.add(plaque)
   for (const sx of [-1, 1]) {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 5), stringMat)
-    s.position.set(sx * 3.2, 5.4, 1.5)
+    s.position.set(sx * 3.2, 5.4 + LIFT, 1.5)
     root.add(s)
   }
 
